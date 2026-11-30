@@ -7,13 +7,22 @@ Run locally with:
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.database import engine
+from app.core.exceptions import AppError
+
+OPENAPI_TAGS = [
+    {"name": "auth", "description": "Accounts, sessions and account recovery."},
+    {"name": "users", "description": "Profiles."},
+    {"name": "health", "description": "Liveness and readiness probes."},
+    {"name": "meta", "description": "Service metadata."},
+]
 
 
 @asynccontextmanager
@@ -32,6 +41,7 @@ def create_app() -> FastAPI:
         docs_url="/docs",
         redoc_url="/redoc",
         openapi_url="/openapi.json",
+        openapi_tags=OPENAPI_TAGS,
         lifespan=lifespan,
     )
 
@@ -42,6 +52,15 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.exception_handler(AppError)
+    async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
+        """Translate domain errors into HTTP responses in one place."""
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail},
+            headers=exc.headers,
+        )
 
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 

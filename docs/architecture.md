@@ -1,7 +1,8 @@
 # CampusConnect — Architecture & Slice Roadmap
 
-Status: environment ready, no product features implemented.
-This document is the agreed delivery plan; each slice is built and merged independently.
+Status: environment ready; **slice 1 (Identity & Auth) delivered**. Slice 2 is
+next. This document is the agreed delivery plan; each slice is built and merged
+independently.
 
 ## 1. Shape of the system
 
@@ -22,7 +23,7 @@ This document is the agreed delivery plan; each slice is built and merged indepe
 
 | # | Slice | Phase | Responsibility | Depends on |
 |---|-------|-------|----------------|------------|
-| 1 | Identity & Auth | Foundation | accounts, passwords, JWT access tokens, rotating refresh tokens, email verification, password reset | — |
+| 1 | Identity & Auth ✅ | Foundation | accounts, passwords, JWT access tokens, rotating refresh tokens, email verification, password reset | — |
 | 2 | Universities & Membership | Foundation | university/campus/faculty tenants, join requests, student verification, roles | 1 |
 | 3 | Academic Catalog | Foundation | departments, courses, subjects, tags (shared vocabulary) | 2 |
 | 4 | Learning Resources (Notes) | Core value | note upload/link, metadata, bookmarks, ratings, download counts | 3 |

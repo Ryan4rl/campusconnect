@@ -5,10 +5,12 @@ environments comes from the process environment, optionally seeded from a
 local `.env` file (see `.env.example`).
 """
 
+import secrets
+import warnings
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -43,6 +45,24 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = "campusconnect"
     DATABASE_URL: str | None = None
 
+    # --- Security / authentication ---------------------------------------
+    # Required outside local development. Generate with:
+    #   openssl rand -hex 32
+    SECRET_KEY: str = ""
+    JWT_ALGORITHM: str = "HS256"
+    JWT_ISSUER: str = "campusconnect"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, gt=0)
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=30, gt=0)
+    EMAIL_VERIFICATION_TOKEN_EXPIRE_HOURS: int = Field(default=24, gt=0)
+    PASSWORD_RESET_TOKEN_EXPIRE_HOURS: int = Field(default=2, gt=0)
+    PASSWORD_MIN_LENGTH: int = Field(default=8, ge=8)
+    PASSWORD_MAX_LENGTH: int = Field(default=128, ge=32)
+    FRONTEND_BASE_URL: str = "http://localhost:3000"
+
+    # --- Email delivery ---------------------------------------------------
+    # Only a console backend exists today; a real provider plugs in here.
+    EMAIL_BACKEND: Literal["console"] = "console"
+
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
@@ -57,6 +77,31 @@ class Settings(BaseSettings):
         if isinstance(value, str) and not value.strip():
             return None
         return value
+
+    @model_validator(mode="after")
+    def _ensure_secret_key(self) -> "Settings":
+        """Guarantee a usable signing key.
+
+        Local development generates an ephemeral key (tokens do not survive a
+        restart) instead of shipping a default secret. Staging and production
+        refuse to start without an explicit key.
+        """
+        if len(self.SECRET_KEY) >= 32:
+            return self
+
+        if self.ENVIRONMENT != "local":
+            raise ValueError(
+                "SECRET_KEY must be set to at least 32 characters outside local "
+                "development. Generate one with: openssl rand -hex 32"
+            )
+
+        warnings.warn(
+            "SECRET_KEY is not set; using an ephemeral development key. "
+            "Tokens are invalidated on restart. Set SECRET_KEY in backend/.env.",
+            stacklevel=2,
+        )
+        self.SECRET_KEY = secrets.token_urlsafe(48)
+        return self
 
     @property
     def database_url(self) -> str:

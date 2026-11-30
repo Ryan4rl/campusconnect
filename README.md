@@ -4,8 +4,9 @@ A university student community platform: academic notes and learning resources,
 study partners and study groups, lost-and-found, student services, messaging and
 university announcements — designed to support multiple universities.
 
-> **Status:** development environment only. No product features are implemented
-> yet.
+> **Status:** development environment + **slice 1 (Identity & Auth)**.
+> Domain features from slice 2 onward are not implemented yet. The delivery
+> plan lives in [`docs/architecture.md`](docs/architecture.md).
 
 ---
 
@@ -48,9 +49,9 @@ campusconnect/
 │   │   ├── app/               # App Router routes, layouts, global styles
 │   │   ├── components/        # Reusable UI components
 │   │   ├── hooks/             # Custom React hooks
-│   │   ├── services/          # API clients / data access
-│   │   ├── types/             # Shared TypeScript types
-│   │   └── lib/               # Framework-agnostic helpers
+│   │   ├── services/          # Typed API clients (auth.ts)
+│   │   ├── types/             # Shared TypeScript types (auth.ts)
+│   │   └── lib/               # Framework-agnostic helpers (api.ts)
 │   ├── public/                # Static assets
 │   ├── package.json
 │   └── .env.example
@@ -60,14 +61,14 @@ campusconnect/
 │   │   ├── api/
 │   │   │   ├── deps.py        # Shared FastAPI dependencies
 │   │   │   └── v1/            # Versioned routers and endpoints
-│   │   ├── core/              # Settings, database engine, cross-cutting concerns
-│   │   ├── models/            # SQLAlchemy ORM models
+│   │   ├── core/              # Settings, database, security, errors
+│   │   ├── models/            # SQLAlchemy ORM models (user.py, auth_token.py)
 │   │   ├── schemas/           # Pydantic request/response schemas
-│   │   ├── services/          # Business logic
+│   │   ├── services/          # Business logic (auth.py, email.py)
 │   │   └── main.py            # Application factory and ASGI entry point
-│   ├── alembic/               # Migration environment (versions/ is empty for now)
+│   ├── alembic/               # Migration environment and versions
 │   ├── alembic.ini
-│   ├── tests/
+│   ├── tests/                 # pytest suite (runs on SQLite, no DB required)
 │   ├── requirements.txt
 │   ├── requirements-dev.txt
 │   └── .env.example
@@ -186,10 +187,26 @@ Templates are committed; real files are git-ignored.
 | `POSTGRES_PASSWORD`     | *(empty)*                   | Database password — **required locally**             |
 | `POSTGRES_DB`           | `campusconnect`             | Database name                                        |
 | `DATABASE_URL`          | *(unset)*                   | Full SQLAlchemy URL; overrides every `POSTGRES_*`    |
+| `SECRET_KEY`            | *(empty)*                   | JWT signing key — **required outside `local`**       |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `15`                  | Access token lifetime                                |
+| `REFRESH_TOKEN_EXPIRE_DAYS`   | `30`                  | Refresh token lifetime                               |
+| `EMAIL_VERIFICATION_TOKEN_EXPIRE_HOURS` | `24`        | Verification link lifetime                           |
+| `PASSWORD_RESET_TOKEN_EXPIRE_HOURS`     | `2`         | Reset link lifetime                                  |
+| `PASSWORD_MIN_LENGTH`   | `8`                         | Minimum password length                              |
+| `FRONTEND_BASE_URL`     | `http://localhost:3000`     | Base URL used to build links in emails               |
+| `EMAIL_BACKEND`         | `console`                   | Prints emails (verification/reset links) to the log  |
 
 `DATABASE_URL` exists for managed databases and CI. When it is absent, the URL
 is assembled at runtime from the `POSTGRES_*` variables, so credentials never
 appear in source control.
+
+`SECRET_KEY` is validated at startup: staging/production refuse to boot without
+at least 32 characters, while `local` generates an ephemeral key and warns
+(tokens then do not survive a server restart). Generate one with:
+
+```bash
+openssl rand -hex 32
+```
 
 ### `frontend/.env.local`
 
@@ -231,13 +248,36 @@ Swagger UI is served at `/docs`, ReDoc at `/redoc`, and the raw schema at
 keep docstrings and `response_model` declarations accurate and the docs stay
 accurate.
 
-Current infrastructure endpoints:
+Current endpoints (slice 1):
 
-| Method | Path                 | Description                          |
-| ------ | -------------------- | ------------------------------------ |
-| `GET`  | `/`                  | Service metadata                     |
-| `GET`  | `/api/v1/health`     | Liveness probe                       |
-| `GET`  | `/api/v1/health/ready` | Readiness probe (checks PostgreSQL) |
+| Method | Path                              | Description                                   |
+| ------ | --------------------------------- | --------------------------------------------- |
+| `GET`  | `/`                               | Service metadata                              |
+| `GET`  | `/api/v1/health`                  | Liveness probe                                |
+| `GET`  | `/api/v1/health/ready`            | Readiness probe (checks PostgreSQL)           |
+| `POST` | `/api/v1/auth/register`           | Create an account, sends verification link    |
+| `POST` | `/api/v1/auth/login`              | Email + password → access/refresh tokens      |
+| `POST` | `/api/v1/auth/refresh`            | Rotate refresh token (old one is revoked)     |
+| `POST` | `/api/v1/auth/logout`             | Revoke a refresh token                        |
+| `POST` | `/api/v1/auth/verify-email`       | Consume an email-verification token           |
+| `POST` | `/api/v1/auth/password/reset-request` | Request a reset link (always 202)         |
+| `POST` | `/api/v1/auth/password/reset`     | Set a new password, ends all sessions         |
+| `GET`  | `/api/v1/users/me`                | Own profile (authenticated)                   |
+| `PATCH`| `/api/v1/users/me`                | Update own display name                       |
+| `GET`  | `/api/v1/users/{id}`              | Public profile (no email exposed)             |
+
+### Authentication model
+
+- **Access tokens** are short-lived JWTs (HS256) carrying only the user id.
+  Clients send them as `Authorization: Bearer <token>`. In Swagger UI use the
+  **Authorize** button.
+- **Refresh tokens** are opaque random strings stored as SHA-256 digests, so a
+  database leak cannot mint sessions. They rotate on every use; replaying a
+  consumed token is treated as theft and revokes every session for that user.
+- **Passwords** are hashed with Argon2id (`pwdlib`). Login does a dummy hash
+  check for unknown emails so response timing does not reveal registered users.
+- **Email links** (verification, password reset) are printed to the backend log
+  because `EMAIL_BACKEND=console`. The tokens are single-use and expiring.
 
 ---
 
@@ -256,7 +296,7 @@ npx tsc --noEmit # type-check without emitting
 ### Backend
 
 ```bash
-pytest                                  # run the test suite
+pytest                                  # run the test suite (SQLite, no PostgreSQL needed)
 uvicorn app.main:app --reload --port 8000
 alembic upgrade head
 pip freeze > requirements.lock.txt      # optional full lock for deployments
