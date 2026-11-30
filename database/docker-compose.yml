@@ -1,0 +1,28 @@
+# Local PostgreSQL for CampusConnect development.
+#
+# Usage (from the repository root):
+#   cp backend/.env.example backend/.env   # set POSTGRES_PASSWORD
+#   docker compose -f database/docker-compose.yml up -d
+#
+# The backend reads the same POSTGRES_* variables, so there is a single
+# source of truth and no credentials live in this file.
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: campusconnect-db
+    restart: unless-stopped
+    env_file:
+      - ../backend/.env
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
