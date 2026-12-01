@@ -24,6 +24,7 @@ from app.models.messaging import (
     MessageRead,
 )
 from app.models.notification import Notification, NotificationPreference, NotificationType
+from app.models.media import MediaAsset
 from app.models.membership import (
     JoinRequest,
     JoinRequestStatus,
@@ -79,6 +80,7 @@ __all__ = [
     "Conversation",
     "ConversationKind",
     "ConversationParticipant",
+    "MediaAsset",
     "Membership",
     "Message",
     "Notification",

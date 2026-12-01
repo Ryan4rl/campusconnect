@@ -10,6 +10,7 @@ from app.api.v1 import (
     health,
     lost_found,
     memberships,
+    media,
     messaging,
     notifications,
     resources,
@@ -37,4 +38,7 @@ api_router.include_router(messaging.router)
 api_router.include_router(announcements.router)
 api_router.include_router(notifications.router)
 api_router.include_router(notifications.prefs_router)
+api_router.include_router(media.uploads_router)
+api_router.include_router(media.assets_router)
+api_router.include_router(media.mine_router)
 api_router.include_router(health.router)

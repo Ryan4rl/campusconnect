@@ -4,9 +4,9 @@ A university student community platform: academic notes and learning resources,
 study partners and study groups, lost-and-found, student services, messaging and
 university announcements — designed to support multiple universities.
 
-> **Status:** development environment + **slices 1–10** (Identity & Auth;
+> **Status:** development environment + **slices 1–11** (Identity & Auth;
 > Universities & Membership; Academic Catalog; Learning Resources; Study Partners
-> & Groups; Lost & Found; Student Services; Messaging; Announcements; Notifications). Domain features from slice 11 onward are not
+> & Groups; Lost & Found; Student Services; Messaging; Announcements; Notifications; Media & Files). Domain features from slice 12 onward are not
 > implemented yet. The delivery plan lives in
 > [`docs/architecture.md`](docs/architecture.md).
 
@@ -51,7 +51,7 @@ campusconnect/
 │   │   ├── app/               # App Router routes, layouts, global styles
 │   │   ├── components/        # Reusable UI components
 │   │   ├── hooks/             # Custom React hooks
-│   │   ├── services/          # Typed clients (auth, university, membership, catalog, resource, study, lostFound, service, messaging, announcement, notification)
+│   │   ├── services/          # Typed clients (auth, university, membership, catalog, resource, study, lostFound, service, messaging, announcement, notification, media)
 │   │   ├── types/             # Shared TypeScript types (one file per slice)
 │   │   └── lib/               # Framework-agnostic helpers (api.ts)
 │   ├── public/                # Static assets
@@ -64,9 +64,9 @@ campusconnect/
 │   │   │   ├── deps.py        # Shared FastAPI dependencies
 │   │   │   └── v1/            # Versioned routers and endpoints
 │   │   ├── core/              # Settings, database, security, errors
-│   │   ├── models/            # ORM models (auth, tenancy, catalog, resources, study, lost-found, services, messaging, announcements, notifications)
+│   │   ├── models/            # ORM models (auth, tenancy, catalog, resources, study, lost-found, services, messaging, announcements, notifications, media)
 │   │   ├── schemas/           # Pydantic request/response schemas
-│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study, lost-found, services, messaging, announcements, notifications)
+│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study, lost-found, services, messaging, announcements, notifications, media)
 │   │   └── main.py            # Application factory and ASGI entry point
 │   ├── alembic/               # Migration environment and versions
 │   ├── alembic.ini
@@ -223,7 +223,7 @@ the frontend environment.
 
 ## Database and migrations
 
-Ten revisions are committed, one per delivered slice. The migration environment
+Eleven revisions are committed, one per delivered slice. The migration environment
 reads the same settings as the application (`app.core.config.settings`), so
 `alembic.ini` holds no credentials. Use `--sql` to inspect generated PostgreSQL
 DDL without a running database.
@@ -251,7 +251,7 @@ Swagger UI is served at `/docs`, ReDoc at `/redoc`, and the raw schema at
 keep docstrings and `response_model` declarations accurate and the docs stay
 accurate.
 
-Current endpoints (slices 1–10; 68 documented paths):
+Current endpoints (slices 1–11; 71 documented paths):
 
 | Method | Path                              | Description                                   |
 | ------ | --------------------------------- | --------------------------------------------- |
@@ -329,6 +329,9 @@ Current endpoints (slices 1–10; 68 documented paths):
 | `POST` | `/api/v1/notifications/{id}/read`          | Mark a notification as read       |
 | `POST` | `/api/v1/notifications/read-all`           | Mark all notifications as read    |
 | `GET|PATCH` | `/api/v1/users/me/notification-preferences` | Notification preferences   |
+| `POST` | `/api/v1/uploads`                          | Register an uploaded asset        |
+| `GET|DELETE` | `/api/v1/media/{id}`                 | Read / delete a media asset       |
+| `GET`  | `/api/v1/users/me/media`                   | My media assets                   |
 
 ### Multi-university model
 
@@ -434,6 +437,14 @@ participants, publishing an announcement notifies active members, and a
 service request notifies the provider — each honouring the recipient's
 per-type preferences. Notifications are private: reading another user's
 notification returns 404.
+
+### Media & files
+
+Metadata registry only: clients register an external http(s) URL with a
+filename, content type (images, video, audio, PDF, text) and optional size —
+no storage provider is chosen yet, so there are no signed URLs. Tenant-tagged
+assets require an active membership; only the owner or a university admin
+may delete.
 
 ### Authentication model
 
