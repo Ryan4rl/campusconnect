@@ -1,8 +1,9 @@
 # CampusConnect — Architecture & Slice Roadmap
 
-Status: environment ready; **slices 1 (Identity & Auth) and 2 (Universities &
-Membership) delivered**. Slice 3 (Academic Catalog) is next. This document is
-the agreed delivery plan; each slice is built and merged independently.
+Status: environment ready; **slices 1–3 delivered** (Identity & Auth,
+Universities & Membership, Academic Catalog). Slice 4 (Learning Resources /
+Notes) is next. This document is the agreed delivery plan; each slice is built
+and merged independently.
 
 ## 1. Shape of the system
 
@@ -25,7 +26,7 @@ the agreed delivery plan; each slice is built and merged independently.
 |---|-------|-------|----------------|------------|
 | 1 | Identity & Auth ✅ | Foundation | accounts, passwords, JWT access tokens, rotating refresh tokens, email verification, password reset | — |
 | 2 | Universities & Membership ✅ | Foundation | university/campus tenants, join requests, student email verification, roles | 1 |
-| 3 | Academic Catalog | Foundation | departments, courses, subjects, tags (shared vocabulary) | 2 |
+| 3 | Academic Catalog ✅ | Foundation | departments, courses, subjects, tags (shared vocabulary) | 2 |
 | 4 | Learning Resources (Notes) | Core value | note upload/link, metadata, bookmarks, ratings, download counts | 3 |
 | 5 | Study Partners & Groups | Core value | partner ads, groups, join requests, sessions | 3 |
 | 6 | Lost & Found | Core value | item reports, images, claims, resolution | 2 |
@@ -43,7 +44,7 @@ the agreed delivery plan; each slice is built and merged independently.
 |-------|-----------|
 | 1 | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/verify-email`, `POST /auth/password/reset-request`, `POST /auth/password/reset`, `GET/PATCH /users/me`, `GET /users/{id}` |
 | 2 | `GET /universities`, `GET /universities/{slug}`, `GET /universities/{slug}/campuses`, `POST /universities/{slug}/join-requests`, `GET /users/me/memberships`, `POST /admin/universities/{id}/join-requests/{rid}/approve`, `.../reject` |
-| 3 | `GET /universities/{slug}/faculties`, `GET/POST /courses`, `GET /courses/{id}/subjects`, `GET /subjects/{id}`, `GET /tags` |
+| 3 | `GET/POST /universities/{slug}/faculties`, `GET/POST /universities/{slug}/courses`, `GET /courses/{id}`, `GET/POST /courses/{id}/subjects`, `GET /subjects/{id}`, `GET/POST /universities/{slug}/tags` |
 | 4 | `GET/POST /resources`, `GET/PATCH/DELETE /resources/{id}`, `GET /resources/{id}/download`, `PUT/DELETE /resources/{id}/bookmark`, `PUT/DELETE /resources/{id}/rating`, `GET /users/me/bookmarks` |
 | 5 | `GET/POST /study-partner-ads`, `POST /study-partner-ads/{id}/responses`, `GET/POST /study-groups`, `GET /study-groups/{id}/members`, `POST /study-groups/{id}/join-requests`, `GET/POST /study-groups/{id}/sessions` |
 | 6 | `GET/POST /lost-items`, `GET/PATCH /lost-items/{id}`, `POST /lost-items/{id}/claims`, `POST /lost-items/{id}/resolve` |
@@ -54,6 +55,10 @@ the agreed delivery plan; each slice is built and merged independently.
 | 11 | `POST /uploads` (presigned), `GET /media/{id}`, `DELETE /media/{id}` |
 | 12 | `GET /search?q=&type=resources\|groups\|lost\|services` |
 | 13 | `POST /reports`, `GET /admin/reports`, `POST /admin/reports/{id}/resolve`, `POST /admin/users/{id}/suspend`, `GET /admin/audit-logs` |
+
+Catalog endpoints use `/universities/{slug}/...` for tenant-scoped writes and
+listings instead of putting `university_id` in request bodies: the tenant must
+always come from the URL and be checked against the caller's membership.
 
 ## 4. Tables by slice
 

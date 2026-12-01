@@ -23,6 +23,7 @@ OPENAPI_TAGS = [
     {"name": "memberships", "description": "My university memberships."},
     {"name": "universities", "description": "University tenants and campuses."},
     {"name": "admin", "description": "University administrator actions."},
+    {"name": "catalog", "description": "Faculties, courses, subjects and tags."},
     {"name": "health", "description": "Liveness and readiness probes."},
     {"name": "meta", "description": "Service metadata."},
 ]

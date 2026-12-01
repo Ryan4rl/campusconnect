@@ -4,9 +4,9 @@ A university student community platform: academic notes and learning resources,
 study partners and study groups, lost-and-found, student services, messaging and
 university announcements — designed to support multiple universities.
 
-> **Status:** development environment + **slices 1–2** (Identity & Auth;
-> Universities & Membership). Domain features from slice 3 onward are not
-> implemented yet. The delivery plan lives in
+> **Status:** development environment + **slices 1–3** (Identity & Auth;
+> Universities & Membership; Academic Catalog). Domain features from slice 4
+> onward are not implemented yet. The delivery plan lives in
 > [`docs/architecture.md`](docs/architecture.md).
 
 ---
@@ -275,6 +275,12 @@ Current endpoints (slice 1):
 | `GET`  | `/api/v1/users/me/memberships`    | My university memberships                     |
 | `POST` | `/api/v1/admin/universities/{id}/join-requests/{rid}/approve`  | Approve (admin only) |
 | `POST` | `/api/v1/admin/universities/{id}/join-requests/{rid}/reject`   | Reject (admin only)  |
+| `GET|POST` | `/api/v1/universities/{slug}/faculties`             | List / add faculties (admin writes) |
+| `GET|POST` | `/api/v1/universities/{slug}/courses`               | Paginated courses / add course |
+| `GET`  | `/api/v1/courses/{id}`                              | Read a course                             |
+| `GET|POST` | `/api/v1/courses/{id}/subjects`                  | List / add subjects (admin writes) |
+| `GET`  | `/api/v1/subjects/{id}`                             | Read a subject                            |
+| `GET|POST` | `/api/v1/universities/{slug}/tags`               | List / add tags (admin writes)    |
 
 ### Multi-university model
 
@@ -289,6 +295,14 @@ Current endpoints (slice 1):
   approve requests for university B.
 - **Memberships** are unique per `(user, university)`; suspended/active status
   and role are checked in one dependency before any scoped action.
+
+### Academic catalog
+
+Faculties → courses → subjects form a three-level tree, with university-scoped
+tags as shared labels for the resource and study slices to come. Reads are
+public; writes require an admin membership on the university named in the URL.
+Codes are normalised to uppercase, tag slugs are generated from names, and all
+duplicates are rejected within their tenant.
 
 ### Authentication model
 

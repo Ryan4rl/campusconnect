@@ -1,12 +1,12 @@
 """University tenant and campus operations."""
 
-import re
 import uuid
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import Conflict, NotFound
+from app.core.slug import slugify as make_slug
 from app.models.membership import Membership, MembershipRole, MembershipStatus
 from app.models.university import Campus, University
 from app.models.user import User
@@ -117,7 +117,7 @@ def list_campuses(db: Session, university: University) -> list[Campus]:
 
 
 def _slugify(name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
+    slug = make_slug(name)
     if len(slug) < 2 or len(slug) > 100:
         raise Conflict("Provide an explicit slug for this university name.")
     return slug

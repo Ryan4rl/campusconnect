@@ -73,3 +73,8 @@ class Forbidden(AppError):
 class InvalidStudentEmail(AppError):
     status_code = 422
     default_detail = "Student email does not match the university domain."
+
+
+class InvalidInput(AppError):
+    status_code = 422
+    default_detail = "The supplied value is not valid."

@@ -6,6 +6,7 @@ metadata.
 
 from app.models.auth_token import RefreshToken, VerificationPurpose, VerificationToken
 from app.models.base import Base
+from app.models.catalog import Course, Faculty, Subject, Tag
 from app.models.membership import (
     JoinRequest,
     JoinRequestStatus,
@@ -19,12 +20,16 @@ from app.models.user import User
 __all__ = [
     "Base",
     "Campus",
+    "Course",
+    "Faculty",
     "JoinRequest",
     "JoinRequestStatus",
     "Membership",
     "MembershipRole",
     "MembershipStatus",
     "RefreshToken",
+    "Subject",
+    "Tag",
     "University",
     "User",
     "VerificationPurpose",

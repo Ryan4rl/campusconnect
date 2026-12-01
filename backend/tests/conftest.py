@@ -157,3 +157,55 @@ def apply_to_join(
         json=payload,
         headers=auth_headers(token),
     )
+
+
+def create_faculty(
+    client: TestClient,
+    token: str,
+    slug: str,
+    *,
+    name: str = "Computer Science",
+    code: str = "CS",
+) -> dict[str, Any]:
+    response = client.post(
+        f"/api/v1/universities/{slug}/faculties",
+        json={"name": name, "code": code},
+        headers=auth_headers(token),
+    )
+    assert response.status_code == 201, response.text
+    return dict(response.json())
+
+
+def create_course(
+    client: TestClient,
+    token: str,
+    slug: str,
+    faculty_id: str,
+    *,
+    code: str = "CS101",
+    title: str = "Introduction to Computing",
+) -> dict[str, Any]:
+    response = client.post(
+        f"/api/v1/universities/{slug}/courses",
+        json={"faculty_id": faculty_id, "code": code, "title": title, "credits": 3},
+        headers=auth_headers(token),
+    )
+    assert response.status_code == 201, response.text
+    return dict(response.json())
+
+
+def create_subject(
+    client: TestClient,
+    token: str,
+    course_id: str,
+    *,
+    name: str = "Data Structures",
+    code: str = "CS201",
+) -> dict[str, Any]:
+    response = client.post(
+        f"/api/v1/courses/{course_id}/subjects",
+        json={"name": name, "code": code},
+        headers=auth_headers(token),
+    )
+    assert response.status_code == 201, response.text
+    return dict(response.json())
