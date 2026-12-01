@@ -4,10 +4,10 @@ A university student community platform: academic notes and learning resources,
 study partners and study groups, lost-and-found, student services, messaging and
 university announcements — designed to support multiple universities.
 
-> **Status:** development environment + **slices 1–6** (Identity & Auth;
+> **Status:** development environment + **slices 1–7** (Identity & Auth;
 > Universities & Membership; Academic Catalog; Learning Resources; Study Partners
-> & Groups; Lost & Found). Domain features from slice 7 onward are not
-> implemented yet. The delivery plan lives in
+> & Groups; Lost & Found; Student Services). Domain features from slice 8
+> onward are not implemented yet. The delivery plan lives in
 > [`docs/architecture.md`](docs/architecture.md).
 
 ---
@@ -51,7 +51,7 @@ campusconnect/
 │   │   ├── app/               # App Router routes, layouts, global styles
 │   │   ├── components/        # Reusable UI components
 │   │   ├── hooks/             # Custom React hooks
-│   │   ├── services/          # Typed clients (auth, university, membership, catalog, resource, study, lostFound)
+│   │   ├── services/          # Typed clients (auth, university, membership, catalog, resource, study, lostFound, service)
 │   │   ├── types/             # Shared TypeScript types (one file per slice)
 │   │   └── lib/               # Framework-agnostic helpers (api.ts)
 │   ├── public/                # Static assets
@@ -64,9 +64,9 @@ campusconnect/
 │   │   │   ├── deps.py        # Shared FastAPI dependencies
 │   │   │   └── v1/            # Versioned routers and endpoints
 │   │   ├── core/              # Settings, database, security, errors
-│   │   ├── models/            # ORM models (auth, tenancy, catalog, resources, study, lost-found)
+│   │   ├── models/            # ORM models (auth, tenancy, catalog, resources, study, lost-found, services)
 │   │   ├── schemas/           # Pydantic request/response schemas
-│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study, lost-found)
+│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study, lost-found, services)
 │   │   └── main.py            # Application factory and ASGI entry point
 │   ├── alembic/               # Migration environment and versions
 │   ├── alembic.ini
@@ -223,7 +223,7 @@ the frontend environment.
 
 ## Database and migrations
 
-Six revisions are committed, one per delivered slice. The migration environment
+Seven revisions are committed, one per delivered slice. The migration environment
 reads the same settings as the application (`app.core.config.settings`), so
 `alembic.ini` holds no credentials. Use `--sql` to inspect generated PostgreSQL
 DDL without a running database.
@@ -251,7 +251,7 @@ Swagger UI is served at `/docs`, ReDoc at `/redoc`, and the raw schema at
 keep docstrings and `response_model` declarations accurate and the docs stay
 accurate.
 
-Current endpoints (slices 1–6; 50 documented paths):
+Current endpoints (slices 1–7; 57 documented paths):
 
 | Method | Path                              | Description                                   |
 | ------ | --------------------------------- | --------------------------------------------- |
@@ -310,6 +310,14 @@ Current endpoints (slices 1–6; 50 documented paths):
 | `GET|POST` | `/api/v1/lost-items/{id}/claims`           | Review (reporter) / claim (member) |
 | `PUT`  | `/api/v1/lost-items/{id}/claims/{claim_id}`   | Accept / reject a claim           |
 | `POST` | `/api/v1/lost-items/{id}/resolve`             | Resolve directly (reporter or admin) |
+| `GET`  | `/api/v1/service-categories?university={slug}` | List service categories           |
+| `POST` | `/api/v1/service-categories?university={slug}` | Add a category (admin only)       |
+| `GET|POST` | `/api/v1/services?university={slug}`       | List / create listings (member writes) |
+| `GET|PATCH` | `/api/v1/services/{id}`                  | Read / edit (provider or admin)   |
+| `GET|POST` | `/api/v1/services/{id}/requests`         | Review (provider) / request (member) |
+| `PUT`  | `/api/v1/services/{id}/requests/{rid}`     | Accept / reject a request         |
+| `GET`  | `/api/v1/users/me/services`                | My service listings               |
+| `GET`  | `/api/v1/users/me/service-requests`        | Service requests I sent           |
 
 ### Multi-university model
 
@@ -376,6 +384,20 @@ and claimant. Accepting one resolves the item and rejects the other pending
 claims; a reporter can also resolve directly when a handover happened offline.
 Resolved items can be reopened and later closed. No phone numbers or emails are
 stored on reports — conversation belongs to the messaging slice.
+
+### Student services
+
+Categories are university-scoped and admin-managed (slug generated from the
+name, duplicates rejected). Listings use a required `university={slug}` query
+parameter; creating one and sending contact requests require an active
+membership in that tenant, and the category must belong to the same
+university. Price is free-form text (`price_text`) — payments stay deferred.
+
+Only the provider or a university admin may edit a listing or review its
+requests. Requests are private to the provider (and admins); a pending
+duplicate is rejected, but a rejected requester may ask again. Paused or
+closed listings accept no new requests, and accepting a request does not
+close the listing — a provider may serve many students.
 
 ### Authentication model
 

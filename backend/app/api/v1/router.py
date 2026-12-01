@@ -10,6 +10,7 @@ from app.api.v1 import (
     lost_found,
     memberships,
     resources,
+    services,
     study,
     universities,
     users,
@@ -26,4 +27,7 @@ api_router.include_router(resources.router)
 api_router.include_router(resources.bookmarks_router)
 api_router.include_router(study.router)
 api_router.include_router(lost_found.router)
+api_router.include_router(services.categories_router)
+api_router.include_router(services.listings_router)
+api_router.include_router(services.mine_router)
 api_router.include_router(health.router)

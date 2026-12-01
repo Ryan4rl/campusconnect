@@ -27,6 +27,7 @@ OPENAPI_TAGS = [
     {"name": "resources", "description": "Shared notes, bookmarks and ratings."},
     {"name": "study", "description": "Study partner ads, groups, join requests and sessions."},
     {"name": "lost-found", "description": "Lost-and-found reports, image links, claims and resolution."},
+    {"name": "services", "description": "Student service categories, listings and contact requests."},
     {"name": "health", "description": "Liveness and readiness probes."},
     {"name": "meta", "description": "Service metadata."},
 ]

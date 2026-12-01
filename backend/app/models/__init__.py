@@ -23,6 +23,13 @@ from app.models.membership import (
     MembershipStatus,
 )
 from app.models.resource import Bookmark, Rating, Resource, ResourceKind, resource_tags
+from app.models.service import (
+    ServiceCategory,
+    ServiceListing,
+    ServiceListingStatus,
+    ServiceRequest,
+    ServiceRequestStatus,
+)
 from app.models.study import (
     GroupJoinRequest,
     GroupJoinStatus,
@@ -68,6 +75,11 @@ __all__ = [
     "RefreshToken",
     "Resource",
     "ResourceKind",
+    "ServiceCategory",
+    "ServiceListing",
+    "ServiceListingStatus",
+    "ServiceRequest",
+    "ServiceRequestStatus",
     "StudyGroup",
     "StudyPartnerAd",
     "StudySession",
