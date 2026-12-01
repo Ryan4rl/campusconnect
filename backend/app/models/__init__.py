@@ -7,6 +7,14 @@ metadata.
 from app.models.auth_token import RefreshToken, VerificationPurpose, VerificationToken
 from app.models.base import Base
 from app.models.catalog import Course, Faculty, Subject, Tag
+from app.models.lost_found import (
+    ClaimStatus,
+    LostItem,
+    LostItemClaim,
+    LostItemImage,
+    LostItemKind,
+    LostItemStatus,
+)
 from app.models.membership import (
     JoinRequest,
     JoinRequestStatus,
@@ -35,6 +43,7 @@ __all__ = [
     "Base",
     "Bookmark",
     "Campus",
+    "ClaimStatus",
     "Course",
     "Faculty",
     "GroupJoinRequest",
@@ -43,6 +52,11 @@ __all__ = [
     "GroupRole",
     "JoinRequest",
     "JoinRequestStatus",
+    "LostItem",
+    "LostItemClaim",
+    "LostItemImage",
+    "LostItemKind",
+    "LostItemStatus",
     "Membership",
     "MembershipRole",
     "MembershipStatus",

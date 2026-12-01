@@ -7,6 +7,7 @@ from app.api.v1 import (
     auth,
     catalog,
     health,
+    lost_found,
     memberships,
     resources,
     study,
@@ -24,4 +25,5 @@ api_router.include_router(catalog.router)
 api_router.include_router(resources.router)
 api_router.include_router(resources.bookmarks_router)
 api_router.include_router(study.router)
+api_router.include_router(lost_found.router)
 api_router.include_router(health.router)

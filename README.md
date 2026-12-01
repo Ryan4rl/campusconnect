@@ -4,10 +4,11 @@ A university student community platform: academic notes and learning resources,
 study partners and study groups, lost-and-found, student services, messaging and
 university announcements — designed to support multiple universities.
 
-> **Status:** development environment + **slices 1–5** (Identity & Auth;
+> **Status:** development environment + **slices 1–6** (Identity & Auth;
 > Universities & Membership; Academic Catalog; Learning Resources; Study Partners
-> & Groups). Domain features from slice 6 onward are not implemented yet. The
-> delivery plan lives in [`docs/architecture.md`](docs/architecture.md).
+> & Groups; Lost & Found). Domain features from slice 7 onward are not
+> implemented yet. The delivery plan lives in
+> [`docs/architecture.md`](docs/architecture.md).
 
 ---
 
@@ -50,7 +51,7 @@ campusconnect/
 │   │   ├── app/               # App Router routes, layouts, global styles
 │   │   ├── components/        # Reusable UI components
 │   │   ├── hooks/             # Custom React hooks
-│   │   ├── services/          # Typed API clients (auth, university, membership, catalog, resource, study)
+│   │   ├── services/          # Typed clients (auth, university, membership, catalog, resource, study, lostFound)
 │   │   ├── types/             # Shared TypeScript types (one file per slice)
 │   │   └── lib/               # Framework-agnostic helpers (api.ts)
 │   ├── public/                # Static assets
@@ -63,9 +64,9 @@ campusconnect/
 │   │   │   ├── deps.py        # Shared FastAPI dependencies
 │   │   │   └── v1/            # Versioned routers and endpoints
 │   │   ├── core/              # Settings, database, security, errors
-│   │   ├── models/            # SQLAlchemy ORM models (auth, tenancy, catalog, resources, study)
+│   │   ├── models/            # ORM models (auth, tenancy, catalog, resources, study, lost-found)
 │   │   ├── schemas/           # Pydantic request/response schemas
-│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study)
+│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study, lost-found)
 │   │   └── main.py            # Application factory and ASGI entry point
 │   ├── alembic/               # Migration environment and versions
 │   ├── alembic.ini
@@ -222,7 +223,7 @@ the frontend environment.
 
 ## Database and migrations
 
-Five revisions are committed, one per delivered slice. The migration environment
+Six revisions are committed, one per delivered slice. The migration environment
 reads the same settings as the application (`app.core.config.settings`), so
 `alembic.ini` holds no credentials. Use `--sql` to inspect generated PostgreSQL
 DDL without a running database.
@@ -250,7 +251,7 @@ Swagger UI is served at `/docs`, ReDoc at `/redoc`, and the raw schema at
 keep docstrings and `response_model` declarations accurate and the docs stay
 accurate.
 
-Current endpoints (slices 1–5; 43 documented paths):
+Current endpoints (slices 1–6; 50 documented paths):
 
 | Method | Path                              | Description                                   |
 | ------ | --------------------------------- | --------------------------------------------- |
@@ -302,6 +303,13 @@ Current endpoints (slices 1–5; 43 documented paths):
 | `DELETE` | `/api/v1/study/groups/{id}/members/me`        | Leave a group                     |
 | `GET|POST` | `/api/v1/study/groups/{id}/sessions`        | List / schedule sessions (members) |
 | `PATCH|DELETE` | `/api/v1/study/groups/{id}/sessions/{sid}` | Edit / cancel (creator or owner)  |
+| `GET|POST` | `/api/v1/lost-items?university={slug}`       | List / report items (member writes) |
+| `GET|PATCH` | `/api/v1/lost-items/{id}`                  | Read / edit (reporter or admin)   |
+| `POST` | `/api/v1/lost-items/{id}/images`               | Attach an image link (max 5)      |
+| `DELETE` | `/api/v1/lost-items/{id}/images/{image_id}`   | Remove an image link              |
+| `GET|POST` | `/api/v1/lost-items/{id}/claims`           | Review (reporter) / claim (member) |
+| `PUT`  | `/api/v1/lost-items/{id}/claims/{claim_id}`   | Accept / reject a claim           |
+| `POST` | `/api/v1/lost-items/{id}/resolve`             | Resolve directly (reporter or admin) |
 
 ### Multi-university model
 
@@ -354,6 +362,20 @@ owner (or university admin) approves while capacity allows. Sessions are
 scheduled by members and edited by their creator, the group owner or an admin.
 If the owner leaves, the longest-standing remaining member is promoted; if the
 group becomes empty it is deactivated instead of deleted.
+
+### Lost & found
+
+Reports are `lost` or `found` and carry a category, location and
+timezone-aware occurrence time. Listings use a required `university={slug}`
+query parameter; reporting, claims and review require an active membership in
+that tenant. Image links are metadata only (max five per item) — binary uploads
+wait for the media slice.
+
+Claims are private to the reporter (and university admins) and unique per item
+and claimant. Accepting one resolves the item and rejects the other pending
+claims; a reporter can also resolve directly when a handover happened offline.
+Resolved items can be reopened and later closed. No phone numbers or emails are
+stored on reports — conversation belongs to the messaging slice.
 
 ### Authentication model
 
