@@ -4,9 +4,9 @@ A university student community platform: academic notes and learning resources,
 study partners and study groups, lost-and-found, student services, messaging and
 university announcements — designed to support multiple universities.
 
-> **Status:** development environment + **slices 1–9** (Identity & Auth;
+> **Status:** development environment + **slices 1–10** (Identity & Auth;
 > Universities & Membership; Academic Catalog; Learning Resources; Study Partners
-> & Groups; Lost & Found; Student Services; Messaging; Announcements). Domain features from slice 10 onward are not
+> & Groups; Lost & Found; Student Services; Messaging; Announcements; Notifications). Domain features from slice 11 onward are not
 > implemented yet. The delivery plan lives in
 > [`docs/architecture.md`](docs/architecture.md).
 
@@ -51,7 +51,7 @@ campusconnect/
 │   │   ├── app/               # App Router routes, layouts, global styles
 │   │   ├── components/        # Reusable UI components
 │   │   ├── hooks/             # Custom React hooks
-│   │   ├── services/          # Typed clients (auth, university, membership, catalog, resource, study, lostFound, service, messaging, announcement)
+│   │   ├── services/          # Typed clients (auth, university, membership, catalog, resource, study, lostFound, service, messaging, announcement, notification)
 │   │   ├── types/             # Shared TypeScript types (one file per slice)
 │   │   └── lib/               # Framework-agnostic helpers (api.ts)
 │   ├── public/                # Static assets
@@ -64,9 +64,9 @@ campusconnect/
 │   │   │   ├── deps.py        # Shared FastAPI dependencies
 │   │   │   └── v1/            # Versioned routers and endpoints
 │   │   ├── core/              # Settings, database, security, errors
-│   │   ├── models/            # ORM models (auth, tenancy, catalog, resources, study, lost-found, services, messaging, announcements)
+│   │   ├── models/            # ORM models (auth, tenancy, catalog, resources, study, lost-found, services, messaging, announcements, notifications)
 │   │   ├── schemas/           # Pydantic request/response schemas
-│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study, lost-found, services, messaging, announcements)
+│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study, lost-found, services, messaging, announcements, notifications)
 │   │   └── main.py            # Application factory and ASGI entry point
 │   ├── alembic/               # Migration environment and versions
 │   ├── alembic.ini
@@ -223,7 +223,7 @@ the frontend environment.
 
 ## Database and migrations
 
-Nine revisions are committed, one per delivered slice. The migration environment
+Ten revisions are committed, one per delivered slice. The migration environment
 reads the same settings as the application (`app.core.config.settings`), so
 `alembic.ini` holds no credentials. Use `--sql` to inspect generated PostgreSQL
 DDL without a running database.
@@ -251,7 +251,7 @@ Swagger UI is served at `/docs`, ReDoc at `/redoc`, and the raw schema at
 keep docstrings and `response_model` declarations accurate and the docs stay
 accurate.
 
-Current endpoints (slices 1–9; 64 documented paths):
+Current endpoints (slices 1–10; 68 documented paths):
 
 | Method | Path                              | Description                                   |
 | ------ | --------------------------------- | --------------------------------------------- |
@@ -325,6 +325,10 @@ Current endpoints (slices 1–9; 64 documented paths):
 | `GET|POST` | `/api/v1/announcements?university={slug}` | List / publish (admin writes)   |
 | `GET|PATCH|DELETE` | `/api/v1/announcements/{id}`   | Read / edit / delete (admin writes) |
 | `POST` | `/api/v1/announcements/{id}/read`          | Mark announcement as read         |
+| `GET`  | `/api/v1/notifications`                    | My notifications                  |
+| `POST` | `/api/v1/notifications/{id}/read`          | Mark a notification as read       |
+| `POST` | `/api/v1/notifications/read-all`           | Mark all notifications as read    |
+| `GET|PATCH` | `/api/v1/users/me/notification-preferences` | Notification preferences   |
 
 ### Multi-university model
 
@@ -422,6 +426,14 @@ Admin-published and university-scoped, with audience targeting (`all`,
 hidden. Targeting is enforced on both lists and detail reads, and read state
 is a per-user row; marking read requires an active membership and is
 idempotent.
+
+### Notifications
+
+In-app only (email/push stay deferred). Sending a message notifies the other
+participants, publishing an announcement notifies active members, and a
+service request notifies the provider — each honouring the recipient's
+per-type preferences. Notifications are private: reading another user's
+notification returns 404.
 
 ### Authentication model
 

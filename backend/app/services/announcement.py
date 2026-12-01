@@ -12,6 +12,9 @@ from app.models.membership import MembershipRole
 from app.models.university import University
 from app.models.user import User
 from app.schemas.announcement import AnnouncementCreate, AnnouncementUpdate
+from app.models.membership import Membership, MembershipStatus
+from app.models.notification import NotificationType
+from app.services import notification as notification_service
 from app.services.membership import get_active_membership, require_university_admin
 
 
@@ -45,6 +48,12 @@ def create_announcement(db: Session, *, university: University, author: User,
     db.add(announcement)
     db.commit()
     db.refresh(announcement)
+    members = db.scalars(select(Membership).where(
+        Membership.university_id == university.id, Membership.status == MembershipStatus.ACTIVE)).all()
+    for member in members:
+        if member.user_id != author.id:
+            notification_service.notify(db, user_id=member.user_id, type=NotificationType.ANNOUNCEMENT,
+                                        title=payload.title, body=payload.body[:200], reference_id=announcement.id)
     return announcement
 
 

@@ -17,6 +17,8 @@ from app.models.messaging import (
 from app.models.university import University
 from app.models.user import User
 from app.schemas.messaging import ConversationCreate, MessageCreate
+from app.models.notification import NotificationType
+from app.services import notification as notification_service
 from app.services.membership import require_active_member
 
 
@@ -125,6 +127,11 @@ def send_message(
     conversation.last_message_at = utcnow()
     db.commit()
     db.refresh(message)
+    for participant in conversation.participants:
+        if participant.user_id != sender.id:
+            notification_service.notify(db, user_id=participant.user_id, type=NotificationType.MESSAGE,
+                                        title=f"New message from {sender.full_name}", body=payload.body[:200],
+                                        reference_id=conversation.id)
     return message
 
 

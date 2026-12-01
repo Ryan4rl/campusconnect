@@ -24,6 +24,8 @@ from app.schemas.service import (
     ServiceListingUpdate,
     ServiceRequestCreate,
 )
+from app.models.notification import NotificationType
+from app.services import notification as notification_service
 from app.services.membership import (
     get_active_membership,
     require_active_member,
@@ -222,6 +224,9 @@ def create_request(
     db.add(request)
     db.commit()
     db.refresh(request)
+    notification_service.notify(db, user_id=listing.provider_id, type=NotificationType.SERVICE_REQUEST,
+                                title=f"New request for {listing.title}", body=payload.message,
+                                reference_id=listing.id)
     return request
 
 

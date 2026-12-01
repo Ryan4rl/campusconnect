@@ -23,6 +23,7 @@ from app.models.messaging import (
     Message,
     MessageRead,
 )
+from app.models.notification import Notification, NotificationPreference, NotificationType
 from app.models.membership import (
     JoinRequest,
     JoinRequestStatus,
@@ -80,6 +81,9 @@ __all__ = [
     "ConversationParticipant",
     "Membership",
     "Message",
+    "Notification",
+    "NotificationPreference",
+    "NotificationType",
     "MessageRead",
     "MembershipRole",
     "MembershipStatus",

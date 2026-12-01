@@ -11,6 +11,7 @@ from app.api.v1 import (
     lost_found,
     memberships,
     messaging,
+    notifications,
     resources,
     services,
     study,
@@ -34,4 +35,6 @@ api_router.include_router(services.listings_router)
 api_router.include_router(services.mine_router)
 api_router.include_router(messaging.router)
 api_router.include_router(announcements.router)
+api_router.include_router(notifications.router)
+api_router.include_router(notifications.prefs_router)
 api_router.include_router(health.router)
