@@ -1,8 +1,8 @@
 # CampusConnect — Architecture & Slice Roadmap
 
-Status: environment ready; **slices 1–7 delivered** (Identity & Auth,
+Status: environment ready; **slices 1–8 delivered** (Identity & Auth,
 Universities & Membership, Academic Catalog, Learning Resources, Study Partners
-& Groups, Lost & Found, Student Services). Slice 8 (Messaging) is next. This document is
+& Groups, Lost & Found, Student Services, Messaging). Slice 9 (Announcements) is next. This document is
 the agreed delivery plan; each slice is built and merged independently.
 
 ## 1. Shape of the system
@@ -31,7 +31,7 @@ the agreed delivery plan; each slice is built and merged independently.
 | 5 | Study Partners & Groups ✅ | Core value | partner ads and responses, groups, join requests, sessions | 3 |
 | 6 | Lost & Found ✅ | Core value | item reports, image links, claims, resolution | 2 |
 | 7 | Student Services ✅ | Core value | service categories, listings, contact requests | 3 |
-| 8 | Messaging | Engagement | conversations, messages, read state (REST; WebSocket later) | 2 |
+| 8 | Messaging ✅ | Engagement | conversations, messages, read state (REST; WebSocket later) | 2 |
 | 9 | Announcements | Engagement | university-scoped announcements, targeting, read state | 2 |
 | 10 | Notifications | Engagement | in-app notifications, preferences | 8, 9 |
 | 11 | Media & Files | Platform | upload service, asset metadata, signed URLs | 1 |
@@ -49,7 +49,7 @@ the agreed delivery plan; each slice is built and merged independently.
 | 5 | `GET/POST /study/partners?university={slug}`, `GET/PATCH /study/partners/{id}`, `GET/POST /study/partners/{id}/responses`, `PUT /study/partners/{id}/responses/{rid}`, `GET/POST /study/groups?university={slug}`, `GET/PATCH /study/groups/{id}`, `GET /study/groups/{id}/members`, `GET/POST /study/groups/{id}/join-requests`, `PUT /study/groups/{id}/join-requests/{rid}`, `DELETE /study/groups/{id}/members/me`, `GET/POST /study/groups/{id}/sessions`, `PATCH/DELETE /study/groups/{id}/sessions/{sid}` |
 | 6 | `GET/POST /lost-items?university={slug}`, `GET/PATCH /lost-items/{id}`, `POST /lost-items/{id}/images`, `DELETE /lost-items/{id}/images/{image_id}`, `GET/POST /lost-items/{id}/claims`, `PUT /lost-items/{id}/claims/{claim_id}`, `POST /lost-items/{id}/resolve` |
 | 7 | `GET/POST /service-categories?university={slug}`, `GET/POST /services?university={slug}`, `GET/PATCH /services/{id}`, `GET/POST /services/{id}/requests`, `PUT /services/{id}/requests/{rid}`, `GET /users/me/services`, `GET /users/me/service-requests` |
-| 8 | `GET /conversations`, `GET/POST /conversations/{id}/messages`, `POST /conversations/{id}/read` |
+| 8 | `GET/POST /conversations?university={slug}`, `GET /conversations/{id}`, `GET/POST /conversations/{id}/messages`, `POST /conversations/{id}/read` |
 | 9 | `GET /announcements`, `GET /announcements/{id}`, `POST /announcements/{id}/read` (+ admin CRUD in slice 13) |
 | 10 | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all`, `GET/PATCH /users/me/notification-preferences` |
 | 11 | `POST /uploads` (presigned), `GET /media/{id}`, `DELETE /media/{id}` |

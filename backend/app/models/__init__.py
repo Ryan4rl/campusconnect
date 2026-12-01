@@ -15,6 +15,13 @@ from app.models.lost_found import (
     LostItemKind,
     LostItemStatus,
 )
+from app.models.messaging import (
+    Conversation,
+    ConversationKind,
+    ConversationParticipant,
+    Message,
+    MessageRead,
+)
 from app.models.membership import (
     JoinRequest,
     JoinRequestStatus,
@@ -64,7 +71,12 @@ __all__ = [
     "LostItemImage",
     "LostItemKind",
     "LostItemStatus",
+    "Conversation",
+    "ConversationKind",
+    "ConversationParticipant",
     "Membership",
+    "Message",
+    "MessageRead",
     "MembershipRole",
     "MembershipStatus",
     "PartnerAdStatus",

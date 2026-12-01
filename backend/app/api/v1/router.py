@@ -9,6 +9,7 @@ from app.api.v1 import (
     health,
     lost_found,
     memberships,
+    messaging,
     resources,
     services,
     study,
@@ -30,4 +31,5 @@ api_router.include_router(lost_found.router)
 api_router.include_router(services.categories_router)
 api_router.include_router(services.listings_router)
 api_router.include_router(services.mine_router)
+api_router.include_router(messaging.router)
 api_router.include_router(health.router)

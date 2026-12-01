@@ -28,6 +28,12 @@ OPENAPI_TAGS = [
     {"name": "study", "description": "Study partner ads, groups, join requests and sessions."},
     {"name": "lost-found", "description": "Lost-and-found reports, image links, claims and resolution."},
     {"name": "services", "description": "Student service categories, listings and contact requests."},
+    {"name": "messaging", "description": "Conversations, messages and read state."},
+    {"name": "announcements", "description": "University announcements and read state."},
+    {"name": "notifications", "description": "In-app notifications and preferences."},
+    {"name": "media", "description": "Media asset metadata and uploads."},
+    {"name": "search", "description": "Cross-resource search and discovery."},
+    {"name": "moderation", "description": "Content reports, moderation actions and audit log."},
     {"name": "health", "description": "Liveness and readiness probes."},
     {"name": "meta", "description": "Service metadata."},
 ]
