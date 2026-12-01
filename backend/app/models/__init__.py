@@ -25,6 +25,7 @@ from app.models.messaging import (
 )
 from app.models.notification import Notification, NotificationPreference, NotificationType
 from app.models.media import MediaAsset
+from app.models.moderation import AuditLog, ModerationAction, ModerationActionType, Report, ReportStatus, ReportTargetType
 from app.models.membership import (
     JoinRequest,
     JoinRequestStatus,
@@ -60,6 +61,7 @@ __all__ = [
     "Announcement",
     "AnnouncementAudience",
     "AnnouncementRead",
+    "AuditLog",
     "Base",
     "Bookmark",
     "Campus",
@@ -82,6 +84,8 @@ __all__ = [
     "ConversationParticipant",
     "MediaAsset",
     "Membership",
+    "ModerationAction",
+    "ModerationActionType",
     "Message",
     "Notification",
     "NotificationPreference",
@@ -95,6 +99,9 @@ __all__ = [
     "Rating",
     "ResponseStatus",
     "RefreshToken",
+    "Report",
+    "ReportStatus",
+    "ReportTargetType",
     "Resource",
     "ResourceKind",
     "ServiceCategory",

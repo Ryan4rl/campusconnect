@@ -1,8 +1,8 @@
 # CampusConnect — Architecture & Slice Roadmap
 
-Status: environment ready; **slices 1–12 delivered** (Identity & Auth,
+Status: complete; **slices 1–13 delivered** (Identity & Auth,
 Universities & Membership, Academic Catalog, Learning Resources, Study Partners
-& Groups, Lost & Found, Student Services, Messaging, Announcements, Notifications, Media & Files, Search). Slice 13 (Moderation) is next. This document is
+& Groups, Lost & Found, Student Services, Messaging, Announcements, Notifications, Media & Files, Search, Moderation & Admin). All 13 slices delivered. This document is
 the agreed delivery plan; each slice is built and merged independently.
 
 ## 1. Shape of the system
@@ -36,7 +36,7 @@ the agreed delivery plan; each slice is built and merged independently.
 | 10 | Notifications ✅ | Engagement | in-app notifications, preferences | 8, 9 |
 | 11 | Media & Files ✅ | Platform | upload service, asset metadata, signed URLs | 1 |
 | 12 | Search & Discovery ✅ | Platform | cross-resource search, filters, pagination | 3–7 |
-| 13 | Moderation & Admin | Platform | content reports, moderator actions, suspensions, audit log | 2, 4–9 |
+| 13 | Moderation & Admin ✅ | Platform | content reports, moderator actions, suspensions, audit log | 2, 4–9 |
 
 ## 3. REST resources
 

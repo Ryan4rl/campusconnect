@@ -1,0 +1,90 @@
+"""Moderation & Admin: reports, resolution, suspension and audit log."""
+
+from fastapi.testclient import TestClient
+
+from tests.conftest import (
+    auth_headers, create_course, create_faculty, create_resource, create_university,
+    join_university, register_and_login, unique_email,
+)
+
+
+def _uid(client: TestClient, token: str) -> str:
+    return str(client.get("/api/v1/users/me", headers=auth_headers(token)).json()["id"])
+
+
+def test_reports_resolution_suspension_and_audit(client: TestClient) -> None:
+    founder = register_and_login(client, email=unique_email())
+    author = register_and_login(client, email=unique_email())
+    reporter = register_and_login(client, email=unique_email())
+    outsider = register_and_login(client, email=unique_email())
+    university = create_university(client, founder["access_token"], slug="mod-main")
+    faculty = create_faculty(client, founder["access_token"], "mod-main")
+    course = create_course(client, founder["access_token"], "mod-main", faculty["id"])
+    join_university(client, founder["access_token"], author["access_token"], "mod-main")
+    join_university(client, founder["access_token"], reporter["access_token"], "mod-main")
+    resource = create_resource(client, author["access_token"], "mod-main", course["id"], title="Spam notes")
+
+    denied = client.post("/api/v1/reports?university=mod-main",
+                         json={"target_type": "resource", "target_id": resource["id"], "reason": "Spam"},
+                         headers=auth_headers(outsider["access_token"]))
+    assert denied.status_code == 403
+    missing = client.post("/api/v1/reports?university=mod-main",
+                          json={"target_type": "resource", "target_id": "00000000-0000-0000-0000-000000000000", "reason": "Spam"},
+                          headers=auth_headers(reporter["access_token"]))
+    assert missing.status_code == 404
+
+    report = client.post("/api/v1/reports?university=mod-main",
+                         json={"target_type": "resource", "target_id": resource["id"], "reason": "Spam links"},
+                         headers=auth_headers(reporter["access_token"]))
+    assert report.status_code == 201, report.text
+    assert report.json()["status"] == "open"
+
+    assert client.get("/api/v1/admin/reports?university=mod-main", headers=auth_headers(reporter["access_token"])).status_code == 403
+    listed = client.get("/api/v1/admin/reports?university=mod-main", headers=auth_headers(founder["access_token"])).json()
+    assert listed["total"] == 1
+
+    resolved = client.post(f"/api/v1/admin/reports/{report.json()['id']}/resolve",
+                           json={"action": "remove_content", "note": "Removed spam"},
+                           headers=auth_headers(founder["access_token"]))
+    assert resolved.status_code == 200, resolved.text
+    assert resolved.json()["action"] == "remove_content"
+    assert client.get(f"/api/v1/resources/{resource['id']}").status_code == 404
+    assert client.post(f"/api/v1/admin/reports/{report.json()['id']}/resolve",
+                       json={"action": "dismiss"}, headers=auth_headers(founder["access_token"])).status_code == 409
+
+    author_id = _uid(client, author["access_token"])
+    suspended = client.post(f"/api/v1/admin/universities/{university['id']}/users/{author_id}/suspend",
+                            json={"reason": "Repeated spam"}, headers=auth_headers(founder["access_token"]))
+    assert suspended.status_code == 200, suspended.text
+    assert suspended.json()["status"] == "suspended"
+    assert client.post(f"/api/v1/admin/universities/{university['id']}/users/{author_id}/suspend",
+                       json={}, headers=auth_headers(founder["access_token"])).status_code == 409
+    # Suspended members can no longer write in the tenant.
+    blocked = client.post("/api/v1/lost-items?university=mod-main",
+                          json={"kind": "lost", "title": "Keys", "category": "keys", "location": "Hall", "occurred_at": "2026-11-30T09:00:00+00:00"},
+                          headers=auth_headers(author["access_token"]))
+    assert blocked.status_code == 403
+
+    logs = client.get("/api/v1/admin/audit-logs?university=mod-main", headers=auth_headers(founder["access_token"])).json()
+    assert logs["total"] == 2
+    assert {log["action"] for log in logs["items"]} == {"report.remove_content", "user.suspend"}
+    assert client.get("/api/v1/admin/audit-logs?university=mod-main", headers=auth_headers(reporter["access_token"])).status_code == 403
+
+
+def test_dismiss_keeps_content(client: TestClient) -> None:
+    founder = register_and_login(client, email=unique_email())
+    reporter = register_and_login(client, email=unique_email())
+    create_university(client, founder["access_token"], slug="mod-dismiss")
+    join_university(client, founder["access_token"], reporter["access_token"], "mod-dismiss")
+    item = client.post("/api/v1/lost-items?university=mod-dismiss",
+                       json={"kind": "found", "title": "Umbrella", "category": "misc", "location": "Gate", "occurred_at": "2026-11-30T09:00:00+00:00"},
+                       headers=auth_headers(founder["access_token"])).json()
+    report = client.post("/api/v1/reports?university=mod-dismiss",
+                         json={"target_type": "lost_item", "target_id": item["id"], "reason": "Looks suspicious"},
+                         headers=auth_headers(reporter["access_token"])).json()
+    resolved = client.post(f"/api/v1/admin/reports/{report['id']}/resolve",
+                           json={"action": "dismiss"}, headers=auth_headers(founder["access_token"]))
+    assert resolved.status_code == 200
+    assert client.get(f"/api/v1/lost-items/{item['id']}").json()["status"] == "open"
+    open_list = client.get("/api/v1/admin/reports?university=mod-dismiss&status=open", headers=auth_headers(founder["access_token"])).json()
+    assert open_list["total"] == 0
