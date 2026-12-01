@@ -4,9 +4,10 @@ A university student community platform: academic notes and learning resources,
 study partners and study groups, lost-and-found, student services, messaging and
 university announcements — designed to support multiple universities.
 
-> **Status:** development environment + **slice 1 (Identity & Auth)**.
-> Domain features from slice 2 onward are not implemented yet. The delivery
-> plan lives in [`docs/architecture.md`](docs/architecture.md).
+> **Status:** development environment + **slices 1–2** (Identity & Auth;
+> Universities & Membership). Domain features from slice 3 onward are not
+> implemented yet. The delivery plan lives in
+> [`docs/architecture.md`](docs/architecture.md).
 
 ---
 
@@ -265,6 +266,29 @@ Current endpoints (slice 1):
 | `GET`  | `/api/v1/users/me`                | Own profile (authenticated)                   |
 | `PATCH`| `/api/v1/users/me`                | Update own display name                       |
 | `GET`  | `/api/v1/users/{id}`              | Public profile (no email exposed)             |
+| `GET`  | `/api/v1/universities`            | Paginated list of universities                |
+| `POST` | `/api/v1/universities`            | Register a university (creator becomes admin) |
+| `GET`  | `/api/v1/universities/{slug}`     | Read a university                             |
+| `GET`  | `/api/v1/universities/{slug}/campuses` | List campuses                           |
+| `POST` | `/api/v1/universities/{slug}/campuses` | Add a campus (admin only)               |
+| `POST` | `/api/v1/universities/{slug}/join-requests` | Apply to join                    |
+| `GET`  | `/api/v1/users/me/memberships`    | My university memberships                     |
+| `POST` | `/api/v1/admin/universities/{id}/join-requests/{rid}/approve`  | Approve (admin only) |
+| `POST` | `/api/v1/admin/universities/{id}/join-requests/{rid}/reject`   | Reject (admin only)  |
+
+### Multi-university model
+
+- **Self-serve tenants:** any authenticated user may register a university; they
+  become its first `university_admin` with a verified membership. There is no
+  hidden superuser bootstrap.
+- **Joining:** students submit a join request, optionally with a student email.
+  When the university defines `email_domain`, that address is required and
+  checked against the domain; approval marks the membership `student_verified`.
+- **Tenant-scoped authorisation:** every admin action resolves the caller's
+  membership for the *specific* university id. An admin of university A cannot
+  approve requests for university B.
+- **Memberships** are unique per `(user, university)`; suspended/active status
+  and role are checked in one dependency before any scoped action.
 
 ### Authentication model
 

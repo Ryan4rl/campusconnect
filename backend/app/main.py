@@ -20,6 +20,9 @@ from app.core.exceptions import AppError
 OPENAPI_TAGS = [
     {"name": "auth", "description": "Accounts, sessions and account recovery."},
     {"name": "users", "description": "Profiles."},
+    {"name": "memberships", "description": "My university memberships."},
+    {"name": "universities", "description": "University tenants and campuses."},
+    {"name": "admin", "description": "University administrator actions."},
     {"name": "health", "description": "Liveness and readiness probes."},
     {"name": "meta", "description": "Service metadata."},
 ]

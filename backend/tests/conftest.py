@@ -115,3 +115,45 @@ def register_and_login(
 
 def unique_email() -> str:
     return f"user-{uuid.uuid4().hex[:8]}@example.edu"
+
+
+def create_university(
+    client: TestClient,
+    token: str,
+    *,
+    name: str = "Example University",
+    slug: str | None = None,
+    email_domain: str | None = None,
+) -> dict[str, Any]:
+    """Helper: create a university as an authenticated founder."""
+    payload: dict[str, Any] = {"name": name}
+    if slug is not None:
+        payload["slug"] = slug
+    if email_domain is not None:
+        payload["email_domain"] = email_domain
+
+    response = client.post(
+        "/api/v1/universities", json=payload, headers=auth_headers(token)
+    )
+    assert response.status_code == 201, response.text
+    return dict(response.json())
+
+
+def apply_to_join(
+    client: TestClient,
+    token: str,
+    slug: str,
+    *,
+    student_email: str | None = None,
+    message: str | None = None,
+) -> Any:
+    payload: dict[str, Any] = {}
+    if student_email is not None:
+        payload["student_email"] = student_email
+    if message is not None:
+        payload["message"] = message
+    return client.post(
+        f"/api/v1/universities/{slug}/join-requests",
+        json=payload,
+        headers=auth_headers(token),
+    )

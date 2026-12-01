@@ -58,3 +58,18 @@ class InvalidVerificationToken(AppError):
 class NotFound(AppError):
     status_code = 404
     default_detail = "Resource not found."
+
+
+class Conflict(AppError):
+    status_code = 409
+    default_detail = "This resource already exists."
+
+
+class Forbidden(AppError):
+    status_code = 403
+    default_detail = "You do not have permission to perform this action."
+
+
+class InvalidStudentEmail(AppError):
+    status_code = 422
+    default_detail = "Student email does not match the university domain."
