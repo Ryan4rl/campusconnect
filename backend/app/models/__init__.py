@@ -14,11 +14,13 @@ from app.models.membership import (
     MembershipRole,
     MembershipStatus,
 )
+from app.models.resource import Bookmark, Rating, Resource, ResourceKind, resource_tags
 from app.models.university import Campus, University
 from app.models.user import User
 
 __all__ = [
     "Base",
+    "Bookmark",
     "Campus",
     "Course",
     "Faculty",
@@ -27,11 +29,15 @@ __all__ = [
     "Membership",
     "MembershipRole",
     "MembershipStatus",
+    "Rating",
     "RefreshToken",
+    "Resource",
+    "ResourceKind",
     "Subject",
     "Tag",
     "University",
     "User",
     "VerificationPurpose",
     "VerificationToken",
+    "resource_tags",
 ]

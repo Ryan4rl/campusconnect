@@ -209,3 +209,54 @@ def create_subject(
     )
     assert response.status_code == 201, response.text
     return dict(response.json())
+
+
+def join_university(
+    client: TestClient,
+    founder_token: str,
+    student_token: str,
+    slug: str,
+) -> str:
+    """Apply to a university and have its founder approve; return its id."""
+    applied = apply_to_join(client, student_token, slug)
+    assert applied.status_code == 201, applied.text
+    university = client.get(f"/api/v1/universities/{slug}").json()
+    approved = client.post(
+        f"/api/v1/admin/universities/{university['id']}"
+        f"/join-requests/{applied.json()['id']}/approve",
+        headers=auth_headers(founder_token),
+    )
+    assert approved.status_code == 200, approved.text
+    return str(university["id"])
+
+
+def create_resource(
+    client: TestClient,
+    token: str,
+    slug: str,
+    course_id: str,
+    *,
+    kind: str = "link",
+    title: str = "Lecture notes",
+    url: str = "https://example.edu/notes",
+    content: str | None = None,
+    subject_id: str | None = None,
+    tag_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {"course_id": course_id, "title": title, "kind": kind}
+    if url is not None:
+        payload["url"] = url
+    if content is not None:
+        payload["content"] = content
+    if subject_id is not None:
+        payload["subject_id"] = subject_id
+    if tag_ids is not None:
+        payload["tag_ids"] = tag_ids
+
+    response = client.post(
+        f"/api/v1/resources?university={slug}",
+        json=payload,
+        headers=auth_headers(token),
+    )
+    assert response.status_code == 201, response.text
+    return dict(response.json())

@@ -4,10 +4,10 @@ A university student community platform: academic notes and learning resources,
 study partners and study groups, lost-and-found, student services, messaging and
 university announcements — designed to support multiple universities.
 
-> **Status:** development environment + **slices 1–3** (Identity & Auth;
-> Universities & Membership; Academic Catalog). Domain features from slice 4
-> onward are not implemented yet. The delivery plan lives in
-> [`docs/architecture.md`](docs/architecture.md).
+> **Status:** development environment + **slices 1–4** (Identity & Auth;
+> Universities & Membership; Academic Catalog; Learning Resources). Domain
+> features from slice 5 onward are not implemented yet. The delivery plan lives
+> in [`docs/architecture.md`](docs/architecture.md).
 
 ---
 
@@ -50,8 +50,8 @@ campusconnect/
 │   │   ├── app/               # App Router routes, layouts, global styles
 │   │   ├── components/        # Reusable UI components
 │   │   ├── hooks/             # Custom React hooks
-│   │   ├── services/          # Typed API clients (auth.ts)
-│   │   ├── types/             # Shared TypeScript types (auth.ts)
+│   │   ├── services/          # Typed API clients (auth, university, membership, catalog, resource)
+│   │   ├── types/             # Shared TypeScript types (one file per slice)
 │   │   └── lib/               # Framework-agnostic helpers (api.ts)
 │   ├── public/                # Static assets
 │   ├── package.json
@@ -63,9 +63,9 @@ campusconnect/
 │   │   │   ├── deps.py        # Shared FastAPI dependencies
 │   │   │   └── v1/            # Versioned routers and endpoints
 │   │   ├── core/              # Settings, database, security, errors
-│   │   ├── models/            # SQLAlchemy ORM models (user.py, auth_token.py)
+│   │   ├── models/            # SQLAlchemy ORM models (auth, tenancy, catalog, resources)
 │   │   ├── schemas/           # Pydantic request/response schemas
-│   │   ├── services/          # Business logic (auth.py, email.py)
+│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources)
 │   │   └── main.py            # Application factory and ASGI entry point
 │   ├── alembic/               # Migration environment and versions
 │   ├── alembic.ini
@@ -222,9 +222,10 @@ the frontend environment.
 
 ## Database and migrations
 
-Alembic is configured but intentionally has **no migrations yet**: the domain
-models do not exist. The migration environment reads the same settings as the
-application (`app.core.config.settings`), so `alembic.ini` holds no credentials.
+Four revisions are committed, one per delivered slice. The migration environment
+reads the same settings as the application (`app.core.config.settings`), so
+`alembic.ini` holds no credentials. Use `--sql` to inspect generated PostgreSQL
+DDL without a running database.
 
 ```bash
 cd backend
@@ -249,7 +250,7 @@ Swagger UI is served at `/docs`, ReDoc at `/redoc`, and the raw schema at
 keep docstrings and `response_model` declarations accurate and the docs stay
 accurate.
 
-Current endpoints (slice 1):
+Current endpoints (slices 1–4; 31 documented paths):
 
 | Method | Path                              | Description                                   |
 | ------ | --------------------------------- | --------------------------------------------- |
@@ -281,6 +282,14 @@ Current endpoints (slice 1):
 | `GET|POST` | `/api/v1/courses/{id}/subjects`                  | List / add subjects (admin writes) |
 | `GET`  | `/api/v1/subjects/{id}`                             | Read a subject                            |
 | `GET|POST` | `/api/v1/universities/{slug}/tags`               | List / add tags (admin writes)    |
+| `GET`  | `/api/v1/resources?university={slug}`             | Paginated resources (filters: course, subject, tag, q) |
+| `POST` | `/api/v1/resources?university={slug}`             | Share a note (active member)      |
+| `GET|PATCH` | `/api/v1/resources/{id}`                     | Read / edit (author or admin)     |
+| `DELETE` | `/api/v1/resources/{id}`                        | Soft-delete (author or admin)     |
+| `GET`  | `/api/v1/resources/{id}/download`                | Count a download and return its payload |
+| `PUT|DELETE` | `/api/v1/resources/{id}/bookmark`          | Save / remove a bookmark          |
+| `PUT|DELETE` | `/api/v1/resources/{id}/rating`            | Set / remove a 1–5 rating         |
+| `GET`  | `/api/v1/users/me/bookmarks`                     | My bookmarked resources           |
 
 ### Multi-university model
 
@@ -303,6 +312,21 @@ tags as shared labels for the resource and study slices to come. Reads are
 public; writes require an admin membership on the university named in the URL.
 Codes are normalised to uppercase, tag slugs are generated from names, and all
 duplicates are rejected within their tenant.
+
+### Learning resources
+
+Notes are either external `link`s or inline `text` — file uploads stay in the
+Media & Files slice, so no storage provider is chosen prematurely. Listings and
+creation take a required `university={slug}` query parameter: the tenant comes
+from the URL, and writes additionally verify an **active membership** in that
+university. Course, subject and tag references must all belong to the same
+tenant. Public reads expose the author's public profile, average rating and the
+viewer's own bookmark/rating state when authenticated.
+
+Only the author or a university admin may edit or soft-delete a resource.
+Bookmarks are private, ratings are one per user and resource, and the download
+endpoint is the single place that records usage — it will return signed file
+URLs once the media slice lands.
 
 ### Authentication model
 

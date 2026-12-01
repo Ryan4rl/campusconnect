@@ -45,11 +45,33 @@ def get_current_user(
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
+
+def get_optional_current_user(
+    db: DbSession,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> User | None:
+    """Resolve a viewer for public reads; invalid credentials mean anonymous."""
+    if credentials is None:
+        return None
+    try:
+        user_id = decode_access_token(credentials.credentials)
+    except AccessTokenError:
+        return None
+    user = db.get(User, user_id)
+    if user is None or not user.is_active:
+        return None
+    return user
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_current_user)]
+
 __all__ = [
     "CurrentUser",
     "DbSession",
     "EmailSenderDep",
+    "OptionalUser",
     "bearer_scheme",
     "get_current_user",
     "get_db",
+    "get_optional_current_user",
 ]

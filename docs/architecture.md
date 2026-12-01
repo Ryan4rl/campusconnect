@@ -1,9 +1,9 @@
 # CampusConnect — Architecture & Slice Roadmap
 
-Status: environment ready; **slices 1–3 delivered** (Identity & Auth,
-Universities & Membership, Academic Catalog). Slice 4 (Learning Resources /
-Notes) is next. This document is the agreed delivery plan; each slice is built
-and merged independently.
+Status: environment ready; **slices 1–4 delivered** (Identity & Auth,
+Universities & Membership, Academic Catalog, Learning Resources). Slice 5
+(Study Partners & Groups) is next. This document is the agreed delivery plan;
+each slice is built and merged independently.
 
 ## 1. Shape of the system
 
@@ -27,7 +27,7 @@ and merged independently.
 | 1 | Identity & Auth ✅ | Foundation | accounts, passwords, JWT access tokens, rotating refresh tokens, email verification, password reset | — |
 | 2 | Universities & Membership ✅ | Foundation | university/campus tenants, join requests, student email verification, roles | 1 |
 | 3 | Academic Catalog ✅ | Foundation | departments, courses, subjects, tags (shared vocabulary) | 2 |
-| 4 | Learning Resources (Notes) | Core value | note upload/link, metadata, bookmarks, ratings, download counts | 3 |
+| 4 | Learning Resources (Notes) ✅ | Core value | link/inline-text notes, metadata, tags, bookmarks, ratings, download counts | 3 |
 | 5 | Study Partners & Groups | Core value | partner ads, groups, join requests, sessions | 3 |
 | 6 | Lost & Found | Core value | item reports, images, claims, resolution | 2 |
 | 7 | Student Services | Core value | service categories, listings, contact requests | 3 |
@@ -45,7 +45,7 @@ and merged independently.
 | 1 | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/verify-email`, `POST /auth/password/reset-request`, `POST /auth/password/reset`, `GET/PATCH /users/me`, `GET /users/{id}` |
 | 2 | `GET /universities`, `GET /universities/{slug}`, `GET /universities/{slug}/campuses`, `POST /universities/{slug}/join-requests`, `GET /users/me/memberships`, `POST /admin/universities/{id}/join-requests/{rid}/approve`, `.../reject` |
 | 3 | `GET/POST /universities/{slug}/faculties`, `GET/POST /universities/{slug}/courses`, `GET /courses/{id}`, `GET/POST /courses/{id}/subjects`, `GET /subjects/{id}`, `GET/POST /universities/{slug}/tags` |
-| 4 | `GET/POST /resources`, `GET/PATCH/DELETE /resources/{id}`, `GET /resources/{id}/download`, `PUT/DELETE /resources/{id}/bookmark`, `PUT/DELETE /resources/{id}/rating`, `GET /users/me/bookmarks` |
+| 4 | `GET/POST /resources?university={slug}`, `GET/PATCH/DELETE /resources/{id}`, `GET /resources/{id}/download`, `PUT/DELETE /resources/{id}/bookmark`, `PUT/DELETE /resources/{id}/rating`, `GET /users/me/bookmarks` |
 | 5 | `GET/POST /study-partner-ads`, `POST /study-partner-ads/{id}/responses`, `GET/POST /study-groups`, `GET /study-groups/{id}/members`, `POST /study-groups/{id}/join-requests`, `GET/POST /study-groups/{id}/sessions` |
 | 6 | `GET/POST /lost-items`, `GET/PATCH /lost-items/{id}`, `POST /lost-items/{id}/claims`, `POST /lost-items/{id}/resolve` |
 | 7 | `GET /service-categories`, `GET/POST /services`, `GET/PATCH /services/{id}`, `POST /services/{id}/requests`, `GET /users/me/services` |
@@ -56,7 +56,8 @@ and merged independently.
 | 12 | `GET /search?q=&type=resources\|groups\|lost\|services` |
 | 13 | `POST /reports`, `GET /admin/reports`, `POST /admin/reports/{id}/resolve`, `POST /admin/users/{id}/suspend`, `GET /admin/audit-logs` |
 
-Catalog endpoints use `/universities/{slug}/...` for tenant-scoped writes and
+Catalog endpoints use `/universities/{slug}/...` and resource endpoints use a
+required `university={slug}` query parameter for tenant-scoped writes and
 listings instead of putting `university_id` in request bodies: the tenant must
 always come from the URL and be checked against the caller's membership.
 
@@ -65,7 +66,7 @@ always come from the URL and be checked against the caller's membership.
 1. `users`, `refresh_tokens`, `verification_tokens`
 2. `universities`, `campuses`, `memberships`, `join_requests`
 3. `faculties`, `courses`, `subjects`, `tags`
-4. `resources`, `resource_files`, `resource_tags`, `bookmarks`, `ratings`
+4. `resources`, `resource_tags`, `bookmarks`, `ratings` (`resource_files` deferred with slice 11 — no storage provider yet)
 5. `study_partner_ads`, `partner_responses`, `study_groups`, `group_members`, `group_join_requests`, `study_sessions`
 6. `lost_items`, `lost_item_images`, `lost_item_claims`
 7. `service_categories`, `service_listings`, `service_requests`

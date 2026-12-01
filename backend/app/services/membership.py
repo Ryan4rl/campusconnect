@@ -30,6 +30,16 @@ def get_active_membership(
     )
 
 
+def require_active_member(
+    db: Session, user: User, university_id: uuid.UUID
+) -> Membership:
+    """Authorise any active member of *this* university (tenant-scoped)."""
+    membership = get_active_membership(db, user.id, university_id)
+    if membership is None:
+        raise Forbidden("You must be an active member of this university.")
+    return membership
+
+
 def require_university_admin(
     db: Session, user: User, university_id: uuid.UUID
 ) -> Membership:
