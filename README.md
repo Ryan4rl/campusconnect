@@ -4,9 +4,9 @@ A university student community platform: academic notes and learning resources,
 study partners and study groups, lost-and-found, student services, messaging and
 university announcements — designed to support multiple universities.
 
-> **Status:** development environment + **slices 1–8** (Identity & Auth;
+> **Status:** development environment + **slices 1–9** (Identity & Auth;
 > Universities & Membership; Academic Catalog; Learning Resources; Study Partners
-> & Groups; Lost & Found; Student Services; Messaging). Domain features from slice 9 onward are not
+> & Groups; Lost & Found; Student Services; Messaging; Announcements). Domain features from slice 10 onward are not
 > implemented yet. The delivery plan lives in
 > [`docs/architecture.md`](docs/architecture.md).
 
@@ -51,7 +51,7 @@ campusconnect/
 │   │   ├── app/               # App Router routes, layouts, global styles
 │   │   ├── components/        # Reusable UI components
 │   │   ├── hooks/             # Custom React hooks
-│   │   ├── services/          # Typed clients (auth, university, membership, catalog, resource, study, lostFound, service, messaging)
+│   │   ├── services/          # Typed clients (auth, university, membership, catalog, resource, study, lostFound, service, messaging, announcement)
 │   │   ├── types/             # Shared TypeScript types (one file per slice)
 │   │   └── lib/               # Framework-agnostic helpers (api.ts)
 │   ├── public/                # Static assets
@@ -64,9 +64,9 @@ campusconnect/
 │   │   │   ├── deps.py        # Shared FastAPI dependencies
 │   │   │   └── v1/            # Versioned routers and endpoints
 │   │   ├── core/              # Settings, database, security, errors
-│   │   ├── models/            # ORM models (auth, tenancy, catalog, resources, study, lost-found, services, messaging)
+│   │   ├── models/            # ORM models (auth, tenancy, catalog, resources, study, lost-found, services, messaging, announcements)
 │   │   ├── schemas/           # Pydantic request/response schemas
-│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study, lost-found, services, messaging)
+│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study, lost-found, services, messaging, announcements)
 │   │   └── main.py            # Application factory and ASGI entry point
 │   ├── alembic/               # Migration environment and versions
 │   ├── alembic.ini
@@ -223,7 +223,7 @@ the frontend environment.
 
 ## Database and migrations
 
-Eight revisions are committed, one per delivered slice. The migration environment
+Nine revisions are committed, one per delivered slice. The migration environment
 reads the same settings as the application (`app.core.config.settings`), so
 `alembic.ini` holds no credentials. Use `--sql` to inspect generated PostgreSQL
 DDL without a running database.
@@ -251,7 +251,7 @@ Swagger UI is served at `/docs`, ReDoc at `/redoc`, and the raw schema at
 keep docstrings and `response_model` declarations accurate and the docs stay
 accurate.
 
-Current endpoints (slices 1–8; 61 documented paths):
+Current endpoints (slices 1–9; 64 documented paths):
 
 | Method | Path                              | Description                                   |
 | ------ | --------------------------------- | --------------------------------------------- |
@@ -322,6 +322,9 @@ Current endpoints (slices 1–8; 61 documented paths):
 | `GET`  | `/api/v1/conversations/{id}`               | Read a conversation (participant) |
 | `GET|POST` | `/api/v1/conversations/{id}/messages`  | List / send messages (participant) |
 | `POST` | `/api/v1/conversations/{id}/read`          | Mark conversation as read         |
+| `GET|POST` | `/api/v1/announcements?university={slug}` | List / publish (admin writes)   |
+| `GET|PATCH|DELETE` | `/api/v1/announcements/{id}`   | Read / edit / delete (admin writes) |
+| `POST` | `/api/v1/announcements/{id}/read`          | Mark announcement as read         |
 
 ### Multi-university model
 
@@ -411,6 +414,14 @@ parameter. A 1:1 conversation is idempotent — starting it again returns the
 existing thread; larger sets become group conversations. Only participants
 may read or send messages, read state is a per-user cursor, and listings
 expose an unread count. REST only; WebSockets stay deferred.
+
+### Announcements
+
+Admin-published and university-scoped, with audience targeting (`all`,
+`students`, `admins`), pinning and optional expiry — expired items are
+hidden. Targeting is enforced on both lists and detail reads, and read state
+is a per-user row; marking read requires an active membership and is
+idempotent.
 
 ### Authentication model
 

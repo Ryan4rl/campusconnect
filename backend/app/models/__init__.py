@@ -4,6 +4,7 @@ Every model must be imported here so Alembic autogeneration sees the full
 metadata.
 """
 
+from app.models.announcement import Announcement, AnnouncementAudience, AnnouncementRead
 from app.models.auth_token import RefreshToken, VerificationPurpose, VerificationToken
 from app.models.base import Base
 from app.models.catalog import Course, Faculty, Subject, Tag
@@ -54,6 +55,9 @@ from app.models.university import Campus, University
 from app.models.user import User
 
 __all__ = [
+    "Announcement",
+    "AnnouncementAudience",
+    "AnnouncementRead",
     "Base",
     "Bookmark",
     "Campus",

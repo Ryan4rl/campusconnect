@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     admin,
+    announcements,
     auth,
     catalog,
     health,
@@ -32,4 +33,5 @@ api_router.include_router(services.categories_router)
 api_router.include_router(services.listings_router)
 api_router.include_router(services.mine_router)
 api_router.include_router(messaging.router)
+api_router.include_router(announcements.router)
 api_router.include_router(health.router)
