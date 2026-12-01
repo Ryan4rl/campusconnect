@@ -15,6 +15,19 @@ from app.models.membership import (
     MembershipStatus,
 )
 from app.models.resource import Bookmark, Rating, Resource, ResourceKind, resource_tags
+from app.models.study import (
+    GroupJoinRequest,
+    GroupJoinStatus,
+    GroupMember,
+    GroupRole,
+    PartnerAdStatus,
+    PartnerMode,
+    PartnerResponse,
+    ResponseStatus,
+    StudyGroup,
+    StudyPartnerAd,
+    StudySession,
+)
 from app.models.university import Campus, University
 from app.models.user import User
 
@@ -24,15 +37,26 @@ __all__ = [
     "Campus",
     "Course",
     "Faculty",
+    "GroupJoinRequest",
+    "GroupJoinStatus",
+    "GroupMember",
+    "GroupRole",
     "JoinRequest",
     "JoinRequestStatus",
     "Membership",
     "MembershipRole",
     "MembershipStatus",
+    "PartnerAdStatus",
+    "PartnerMode",
+    "PartnerResponse",
     "Rating",
+    "ResponseStatus",
     "RefreshToken",
     "Resource",
     "ResourceKind",
+    "StudyGroup",
+    "StudyPartnerAd",
+    "StudySession",
     "Subject",
     "Tag",
     "University",

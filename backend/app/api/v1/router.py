@@ -9,6 +9,7 @@ from app.api.v1 import (
     health,
     memberships,
     resources,
+    study,
     universities,
     users,
 )
@@ -22,4 +23,5 @@ api_router.include_router(admin.router)
 api_router.include_router(catalog.router)
 api_router.include_router(resources.router)
 api_router.include_router(resources.bookmarks_router)
+api_router.include_router(study.router)
 api_router.include_router(health.router)
