@@ -45,13 +45,13 @@ def get_announcement(announcement_id: uuid.UUID, db: DbSession, viewer: Optional
 
 @router.patch("/{announcement_id}", response_model=AnnouncementPublic, summary="Edit an announcement (admin only)")
 def update_announcement(announcement_id: uuid.UUID, payload: AnnouncementUpdate, db: DbSession, current_user: CurrentUser) -> AnnouncementPublic:
-    a = announcement_service.get_announcement(db, announcement_id)
+    a = announcement_service.get_announcement(db, announcement_id, current_user)
     return _public(db, announcement_service.update_announcement(db, announcement=a, actor=current_user, payload=payload), current_user)
 
 
 @router.delete("/{announcement_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Delete an announcement (admin only)")
 def delete_announcement(announcement_id: uuid.UUID, db: DbSession, current_user: CurrentUser) -> None:
-    a = announcement_service.get_announcement(db, announcement_id)
+    a = announcement_service.get_announcement(db, announcement_id, current_user)
     announcement_service.delete_announcement(db, announcement=a, actor=current_user)
 
 

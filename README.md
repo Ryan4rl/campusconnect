@@ -223,7 +223,7 @@ the frontend environment.
 
 ## Database and migrations
 
-Twelve revisions are committed (slice 12 adds no tables), one per delivered slice. The migration environment
+Thirteen revisions are committed (slice 12 adds no tables), one per delivered slice. The migration environment
 reads the same settings as the application (`app.core.config.settings`), so
 `alembic.ini` holds no credentials. Use `--sql` to inspect generated PostgreSQL
 DDL without a running database.
@@ -318,7 +318,8 @@ Current endpoints (slices 1–13; 77 documented paths):
 | `PUT`  | `/api/v1/services/{id}/requests/{rid}`     | Accept / reject a request         |
 | `GET`  | `/api/v1/users/me/services`                | My service listings               |
 | `GET`  | `/api/v1/users/me/service-requests`        | Service requests I sent           |
-| `GET|POST` | `/api/v1/conversations?university={slug}` | My conversations / start one    |
+| `GET`  | `/api/v1/conversations`                    | My conversations                  |
+| `POST` | `/api/v1/conversations?university={slug}` | Start a conversation              |
 | `GET`  | `/api/v1/conversations/{id}`               | Read a conversation (participant) |
 | `GET|POST` | `/api/v1/conversations/{id}/messages`  | List / send messages (participant) |
 | `POST` | `/api/v1/conversations/{id}/read`          | Mark conversation as read         |

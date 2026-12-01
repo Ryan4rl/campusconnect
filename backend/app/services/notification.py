@@ -22,22 +22,20 @@ def get_or_create_preferences(db: Session, user_id: uuid.UUID) -> NotificationPr
     if pref is None:
         pref = NotificationPreference(user_id=user_id)
         db.add(pref)
-        db.commit()
-        db.refresh(pref)
+        db.flush()
     return pref
 
 
 def notify(db: Session, *, user_id: uuid.UUID, type: NotificationType, title: str,
            body: str | None = None, reference_id: uuid.UUID | None = None) -> Notification | None:
-    """Create a notification unless the user disabled that type. Caller must not have an open transaction it expects to roll back."""
+    """Stage a notification unless the user disabled that type; the caller commits."""
     pref = get_or_create_preferences(db, user_id)
     field = _PREF_FIELD.get(type)
     if field and not getattr(pref, field):
         return None
     notification = Notification(user_id=user_id, type=type, title=title, body=body, reference_id=reference_id)
     db.add(notification)
-    db.commit()
-    db.refresh(notification)
+    db.flush()
     return notification
 
 

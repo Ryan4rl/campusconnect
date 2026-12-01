@@ -50,6 +50,27 @@ def test_announcements_admin_publish_targeting_and_read(client: TestClient) -> N
     assert client.get(f"/api/v1/announcements/{admin_only['id']}", headers=auth_headers(founder["access_token"])).status_code == 404
 
 
+def test_restricted_announcements_do_not_leak(client: TestClient) -> None:
+    founder = register_and_login(client, email=unique_email())
+    student = register_and_login(client, email=unique_email())
+    create_university(client, founder["access_token"], slug="ann-leak")
+    join_university(client, founder["access_token"], student["access_token"], "ann-leak")
+
+    secret = client.post("/api/v1/announcements?university=ann-leak",
+                         json={"title": "Admins only", "body": "Secret body", "audience": "admins"},
+                         headers=auth_headers(founder["access_token"])).json()
+    # Anonymous must not fetch a restricted announcement by id (previously 200).
+    assert client.get(f"/api/v1/announcements/{secret['id']}").status_code in (403, 404)
+    # Fan-out must respect audience: the student gets no notification for it.
+    inbox = client.get("/api/v1/notifications", headers=auth_headers(student["access_token"])).json()
+    assert inbox["total"] == 0
+    # Expired announcements are not fetchable by id either.
+    expired = client.post("/api/v1/announcements?university=ann-leak",
+                          json={"title": "Gone", "body": "Old", "expires_at": "2020-01-01T00:00:00+00:00"},
+                          headers=auth_headers(founder["access_token"]))
+    assert expired.status_code == 422  # past expiry rejected at creation now
+
+
 def test_expired_announcements_are_hidden(client: TestClient) -> None:
     founder = register_and_login(client, email=unique_email())
     create_university(client, founder["access_token"], slug="ann-exp")

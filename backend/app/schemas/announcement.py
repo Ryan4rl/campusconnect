@@ -15,6 +15,15 @@ def _tz(value: datetime | None) -> datetime | None:
     return value
 
 
+def _future(value: datetime | None) -> datetime | None:
+    from app.core.time import utcnow
+
+    value = _tz(value)
+    if value is not None and value <= utcnow():
+        raise ValueError("expires_at must be in the future.")
+    return value
+
+
 class AnnouncementCreate(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     body: str = Field(min_length=2, max_length=10000)
@@ -28,7 +37,7 @@ class AnnouncementCreate(BaseModel):
 
     @field_validator("expires_at")
     @classmethod
-    def _expires(cls, v: datetime | None) -> datetime | None: return _tz(v)
+    def _expires(cls, v: datetime | None) -> datetime | None: return _future(v)
 
 
 class AnnouncementUpdate(BaseModel):
@@ -40,7 +49,7 @@ class AnnouncementUpdate(BaseModel):
 
     @field_validator("expires_at")
     @classmethod
-    def _expires(cls, v: datetime | None) -> datetime | None: return _tz(v)
+    def _expires(cls, v: datetime | None) -> datetime | None: return _future(v)
 
 
 class AnnouncementPublic(BaseModel):

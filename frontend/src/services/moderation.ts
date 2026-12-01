@@ -2,14 +2,19 @@
 
 import { apiFetch } from "@/lib/api";
 import type { Paginated } from "@/types/common";
-import type { AuditLog, ModerationAction, ModerationActionType, Report, ReportTargetType } from "@/types/moderation";
+import type { Membership } from "@/types/membership";
+import type { AuditLog, ModerationAction, ModerationActionType, Report, ReportStatus, ReportTargetType } from "@/types/moderation";
 
 export function createReport(accessToken: string, university: string, payload: { target_type: ReportTargetType; target_id: string; reason: string }): Promise<Report> {
   return apiFetch<Report>(`/api/v1/reports?university=${university}`, { method: "POST", token: accessToken, body: payload });
 }
 
-export function listReports(accessToken: string, university: string): Promise<Paginated<Report>> {
-  return apiFetch<Paginated<Report>>(`/api/v1/admin/reports?university=${university}`, { token: accessToken });
+export function listReports(accessToken: string, university: string, status?: ReportStatus, limit?: number, offset?: number): Promise<Paginated<Report>> {
+  const params = new URLSearchParams({ university });
+  if (status) params.set("status", status);
+  if (limit !== undefined) params.set("limit", String(limit));
+  if (offset !== undefined) params.set("offset", String(offset));
+  return apiFetch<Paginated<Report>>(`/api/v1/admin/reports?${params.toString()}`, { token: accessToken });
 }
 
 export function resolveReport(accessToken: string, reportId: string, action: ModerationActionType, note?: string): Promise<ModerationAction> {
@@ -18,8 +23,8 @@ export function resolveReport(accessToken: string, reportId: string, action: Mod
   });
 }
 
-export function suspendUser(accessToken: string, universityId: string, userId: string, reason?: string): Promise<unknown> {
-  return apiFetch(`/api/v1/admin/universities/${universityId}/users/${userId}/suspend`, {
+export function suspendUser(accessToken: string, universityId: string, userId: string, reason?: string): Promise<Membership> {
+  return apiFetch<Membership>(`/api/v1/admin/universities/${universityId}/users/${userId}/suspend`, {
     method: "POST", token: accessToken, body: { reason },
   });
 }

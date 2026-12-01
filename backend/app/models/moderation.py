@@ -78,10 +78,10 @@ class AuditLog(Base, TimestampMixin):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     university_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid, ForeignKey("universities.id", ondelete="CASCADE"), nullable=True, index=True
+        Uuid, ForeignKey("universities.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    actor_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
     action: Mapped[str] = mapped_column(String(100), nullable=False)
     target_type: Mapped[str | None] = mapped_column(String(50), nullable=True)

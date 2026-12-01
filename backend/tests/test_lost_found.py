@@ -250,6 +250,27 @@ def test_claims_are_unique_and_accepting_resolves_item(client: TestClient) -> No
     ).status_code == 409
 
 
+def test_reopen_reverts_accepted_claim_and_close_rejects_pending(client: TestClient) -> None:
+    reporter = register_and_login(client, email=unique_email())
+    first = register_and_login(client, email=unique_email())
+    second = register_and_login(client, email=unique_email())
+    _setup_tenant(client, reporter["access_token"], "lost-reopen")
+    for user in (first, second):
+        join_university(client, reporter["access_token"], user["access_token"], "lost-reopen")
+    item = _create_item(client, reporter["access_token"], "lost-reopen")
+    url = f"/api/v1/lost-items/{item['id']}/claims"
+    claim1 = client.post(url, json={}, headers=auth_headers(first["access_token"])).json()
+    client.put(f"{url}/{claim1['id']}", json={"accept": True}, headers=auth_headers(reporter["access_token"]))
+    # Reopening must revert the accepted claim so a second winner cannot emerge.
+    client.patch(f"/api/v1/lost-items/{item['id']}", json={"status": "open"}, headers=auth_headers(reporter["access_token"]))
+    claims = client.get(url, headers=auth_headers(reporter["access_token"])).json()
+    assert {c["status"] for c in claims} == {"rejected"}
+    claim2 = client.post(url, json={}, headers=auth_headers(second["access_token"])).json()
+    client.patch(f"/api/v1/lost-items/{item['id']}", json={"status": "closed"}, headers=auth_headers(reporter["access_token"]))
+    claims = client.get(url, headers=auth_headers(reporter["access_token"])).json()
+    assert {c["status"] for c in claims} == {"rejected"}  # pending rejected on close, not stranded
+
+
 def test_direct_resolution_and_reopening(client: TestClient) -> None:
     reporter = register_and_login(client, email=unique_email())
     claimant = register_and_login(client, email=unique_email())

@@ -51,9 +51,15 @@ def create_announcement(db: Session, *, university: University, author: User,
     members = db.scalars(select(Membership).where(
         Membership.university_id == university.id, Membership.status == MembershipStatus.ACTIVE)).all()
     for member in members:
-        if member.user_id != author.id:
-            notification_service.notify(db, user_id=member.user_id, type=NotificationType.ANNOUNCEMENT,
-                                        title=payload.title, body=payload.body[:200], reference_id=announcement.id)
+        if member.user_id == author.id:
+            continue
+        if announcement.audience == AnnouncementAudience.STUDENTS and member.role != MembershipRole.STUDENT:
+            continue
+        if announcement.audience == AnnouncementAudience.ADMINS and member.role != MembershipRole.UNIVERSITY_ADMIN:
+            continue
+        notification_service.notify(db, user_id=member.user_id, type=NotificationType.ANNOUNCEMENT,
+                                    title=payload.title, body=payload.body[:200], reference_id=announcement.id)
+    db.commit()
     return announcement
 
 
@@ -61,7 +67,9 @@ def get_announcement(db: Session, announcement_id: uuid.UUID, user: User | None 
     announcement = db.get(Announcement, announcement_id)
     if announcement is None:
         raise NotFound("Announcement not found.")
-    if user is not None and not _visible(db, announcement, user):
+    if announcement.expires_at is not None and announcement.expires_at <= utcnow():
+        raise NotFound("Announcement not found.")
+    if not _visible(db, announcement, user):
         raise Forbidden("This announcement is not visible to you.")
     return announcement
 
@@ -78,6 +86,10 @@ def update_announcement(db: Session, *, announcement: Announcement, actor: User,
 
 def delete_announcement(db: Session, *, announcement: Announcement, actor: User) -> None:
     require_university_admin(db, actor, announcement.university_id)
+    from app.services.moderation import _audit
+
+    _audit(db, actor=actor, university_id=announcement.university_id,
+           action="announcement.delete", target_type="announcement", target_id=announcement.id)
     db.delete(announcement)
     db.commit()
 

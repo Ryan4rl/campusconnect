@@ -109,6 +109,12 @@ class ServiceRequest(Base, TimestampMixin):
     """A student's contact request on a listing."""
 
     __tablename__ = "service_requests"
+    __table_args__ = (
+        UniqueConstraint(
+            "listing_id", "requester_id", "status",
+            name="uq_service_requests_listing_id_requester_id_status",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     listing_id: Mapped[uuid.UUID] = mapped_column(

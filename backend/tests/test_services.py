@@ -198,6 +198,24 @@ def test_requests_flow_and_decisions(client: TestClient) -> None:
     assert again.status_code == 201
 
 
+def test_decide_requires_active_listing_and_no_rerequest_after_accept(client: TestClient) -> None:
+    founder = register_and_login(client, email=unique_email())
+    provider = register_and_login(client, email=unique_email())
+    customer = register_and_login(client, email=unique_email())
+    create_university(client, founder["access_token"], slug="svc-decide")
+    join_university(client, founder["access_token"], provider["access_token"], "svc-decide")
+    join_university(client, founder["access_token"], customer["access_token"], "svc-decide")
+    category = _create_category(client, founder["access_token"], "svc-decide")
+    listing = _create_listing(client, provider["access_token"], "svc-decide", category["id"])
+    url = f"/api/v1/services/{listing['id']}/requests"
+    req = client.post(url, json={}, headers=auth_headers(customer["access_token"])).json()
+    client.patch(f"/api/v1/services/{listing['id']}", json={"status": "closed"}, headers=auth_headers(provider["access_token"]))
+    assert client.put(f"{url}/{req['id']}", json={"accept": True}, headers=auth_headers(provider["access_token"])).status_code == 409
+    client.patch(f"/api/v1/services/{listing['id']}", json={"status": "active"}, headers=auth_headers(provider["access_token"]))
+    assert client.put(f"{url}/{req['id']}", json={"accept": True}, headers=auth_headers(provider["access_token"])).status_code == 200
+    assert client.post(url, json={}, headers=auth_headers(customer["access_token"])).status_code == 409
+
+
 def test_paused_or_closed_listings_reject_requests(client: TestClient) -> None:
     founder = register_and_login(client, email=unique_email())
     provider = register_and_login(client, email=unique_email())

@@ -71,6 +71,35 @@ def test_reports_resolution_suspension_and_audit(client: TestClient) -> None:
     assert client.get("/api/v1/admin/audit-logs?university=mod-main", headers=auth_headers(reporter["access_token"])).status_code == 403
 
 
+def test_moderation_closed_content_leaves_search_and_suspend_guards(client: TestClient) -> None:
+    founder = register_and_login(client, email=unique_email())
+    reporter = register_and_login(client, email=unique_email())
+    create_university(client, founder["access_token"], slug="mod-search")
+    join_university(client, founder["access_token"], reporter["access_token"], "mod-search")
+    item = client.post("/api/v1/lost-items?university=mod-search",
+                       json={"kind": "found", "title": "Searchable umbrella", "category": "misc", "location": "Gate", "occurred_at": "2026-11-30T09:00:00+00:00"},
+                       headers=auth_headers(founder["access_token"])).json()
+    assert client.get("/api/v1/search?university=mod-search&q=Searchable").json()["total"] == 1
+    # A literal % must not act as a wildcard.
+    assert client.get("/api/v1/search?university=mod-search&q=%25").json()["total"] == 0
+    report = client.post("/api/v1/reports?university=mod-search",
+                         json={"target_type": "lost_item", "target_id": item["id"], "reason": "Bad"},
+                         headers=auth_headers(reporter["access_token"])).json()
+    client.post(f"/api/v1/admin/reports/{report['id']}/resolve", json={"action": "remove_content"},
+                headers=auth_headers(founder["access_token"]))
+    assert client.get("/api/v1/search?university=mod-search&q=Searchable").json()["total"] == 0
+    # Unknown message/announcement targets are rejected, not silently accepted.
+    bogus = client.post("/api/v1/reports?university=mod-search",
+                        json={"target_type": "message", "target_id": "00000000-0000-0000-0000-000000000000", "reason": "Bad"},
+                        headers=auth_headers(reporter["access_token"]))
+    assert bogus.status_code == 404
+    # An admin cannot suspend themselves.
+    founder_id = client.get("/api/v1/users/me", headers=auth_headers(founder["access_token"])).json()["id"]
+    uni = client.get("/api/v1/universities/mod-search").json()
+    assert client.post(f"/api/v1/admin/universities/{uni['id']}/users/{founder_id}/suspend",
+                       json={}, headers=auth_headers(founder["access_token"])).status_code in (403, 409)
+
+
 def test_dismiss_keeps_content(client: TestClient) -> None:
     founder = register_and_login(client, email=unique_email())
     reporter = register_and_login(client, email=unique_email())

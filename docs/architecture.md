@@ -34,7 +34,7 @@ the agreed delivery plan; each slice is built and merged independently.
 | 8 | Messaging ✅ | Engagement | conversations, messages, read state (REST; WebSocket later) | 2 |
 | 9 | Announcements ✅ | Engagement | university-scoped announcements, targeting, read state | 2 |
 | 10 | Notifications ✅ | Engagement | in-app notifications, preferences | 8, 9 |
-| 11 | Media & Files ✅ | Platform | upload service, asset metadata, signed URLs | 1 |
+| 11 | Media & Files ✅ | Platform | upload registry, asset metadata (signed URLs deferred) | 1 |
 | 12 | Search & Discovery ✅ | Platform | cross-resource search, filters, pagination | 3–7 |
 | 13 | Moderation & Admin ✅ | Platform | content reports, moderator actions, suspensions, audit log | 2, 4–9 |
 
@@ -49,12 +49,12 @@ the agreed delivery plan; each slice is built and merged independently.
 | 5 | `GET/POST /study/partners?university={slug}`, `GET/PATCH /study/partners/{id}`, `GET/POST /study/partners/{id}/responses`, `PUT /study/partners/{id}/responses/{rid}`, `GET/POST /study/groups?university={slug}`, `GET/PATCH /study/groups/{id}`, `GET /study/groups/{id}/members`, `GET/POST /study/groups/{id}/join-requests`, `PUT /study/groups/{id}/join-requests/{rid}`, `DELETE /study/groups/{id}/members/me`, `GET/POST /study/groups/{id}/sessions`, `PATCH/DELETE /study/groups/{id}/sessions/{sid}` |
 | 6 | `GET/POST /lost-items?university={slug}`, `GET/PATCH /lost-items/{id}`, `POST /lost-items/{id}/images`, `DELETE /lost-items/{id}/images/{image_id}`, `GET/POST /lost-items/{id}/claims`, `PUT /lost-items/{id}/claims/{claim_id}`, `POST /lost-items/{id}/resolve` |
 | 7 | `GET/POST /service-categories?university={slug}`, `GET/POST /services?university={slug}`, `GET/PATCH /services/{id}`, `GET/POST /services/{id}/requests`, `PUT /services/{id}/requests/{rid}`, `GET /users/me/services`, `GET /users/me/service-requests` |
-| 8 | `GET/POST /conversations?university={slug}`, `GET /conversations/{id}`, `GET/POST /conversations/{id}/messages`, `POST /conversations/{id}/read` |
+| 8 | `GET /conversations`, `POST /conversations?university={slug}`, `GET /conversations/{id}`, `GET/POST /conversations/{id}/messages`, `POST /conversations/{id}/read` |
 | 9 | `GET/POST /announcements?university={slug}`, `GET/PATCH/DELETE /announcements/{id}`, `POST /announcements/{id}/read` (admin CRUD delivered here; slice 13 adds moderation) |
 | 10 | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all`, `GET/PATCH /users/me/notification-preferences` |
-| 11 | `POST /uploads` (presigned), `GET /media/{id}`, `DELETE /media/{id}` |
+| 11 | `POST /uploads`, `GET /media/{id}`, `DELETE /media/{id}`, `GET /users/me/media` |
 | 12 | `GET /search?q=&type=resources\|groups\|lost\|services` |
-| 13 | `POST /reports`, `GET /admin/reports`, `POST /admin/reports/{id}/resolve`, `POST /admin/users/{id}/suspend`, `GET /admin/audit-logs` |
+| 13 | `POST /reports?university={slug}`, `GET /admin/reports?university={slug}`, `POST /admin/reports/{id}/resolve`, `POST /admin/universities/{id}/users/{uid}/suspend`, `GET /admin/audit-logs?university={slug}` |
 
 Catalog endpoints use `/universities/{slug}/...`; resource, study, lost-found and service
 endpoints use a required `university={slug}` query parameter for tenant-scoped

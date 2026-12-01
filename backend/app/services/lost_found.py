@@ -29,10 +29,10 @@ MAX_IMAGES = 5
 
 
 def _can_manage(db: Session, item: LostItem, user: User) -> bool:
-    if item.reporter_id == user.id:
-        return True
     membership = get_active_membership(db, user.id, item.university_id)
-    return membership is not None and membership.role == MembershipRole.UNIVERSITY_ADMIN
+    if membership is None:
+        return False
+    return item.reporter_id == user.id or membership.role == MembershipRole.UNIVERSITY_ADMIN
 
 
 def _require_manager(db: Session, item: LostItem, user: User) -> None:
@@ -120,6 +120,17 @@ def update_item(
         setattr(item, field, value)
     if status == LostItemStatus.OPEN:
         item.resolved_at = None
+        # Reopening reverts any accepted claim so a second winner cannot emerge.
+        for claim in item.claims:
+            if claim.status == ClaimStatus.ACCEPTED:
+                claim.status = ClaimStatus.REJECTED
+    if status == LostItemStatus.CLOSED:
+        # Closing rejects pending claims instead of stranding them.
+        for claim in item.claims:
+            if claim.status == ClaimStatus.PENDING:
+                claim.status = ClaimStatus.REJECTED
+                claim.reviewed_by = actor.id
+                claim.reviewed_at = utcnow()
 
     db.commit()
     db.refresh(item)

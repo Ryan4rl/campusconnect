@@ -58,7 +58,7 @@ class AuditLogPublic(BaseModel):
 
     id: uuid.UUID
     university_id: uuid.UUID | None
-    actor_id: uuid.UUID
+    actor_id: uuid.UUID | None
     action: str
     target_type: str | None
     target_id: uuid.UUID | None

@@ -34,10 +34,10 @@ from app.services.membership import (
 
 
 def _can_manage(db: Session, listing: ServiceListing, user: User) -> bool:
-    if listing.provider_id == user.id:
-        return True
     membership = get_active_membership(db, user.id, listing.university_id)
-    return membership is not None and membership.role == MembershipRole.UNIVERSITY_ADMIN
+    if membership is None:
+        return False
+    return listing.provider_id == user.id or membership.role == MembershipRole.UNIVERSITY_ADMIN
 
 
 def _require_manager(db: Session, listing: ServiceListing, user: User) -> None:
@@ -218,6 +218,15 @@ def create_request(
     )
     if pending is not None:
         raise Conflict("You already have a pending request for this listing.")
+    accepted = db.scalar(
+        select(ServiceRequest).where(
+            ServiceRequest.listing_id == listing.id,
+            ServiceRequest.requester_id == requester.id,
+            ServiceRequest.status == ServiceRequestStatus.ACCEPTED,
+        )
+    )
+    if accepted is not None:
+        raise Conflict("Your request for this listing was already accepted.")
     request = ServiceRequest(
         listing_id=listing.id, requester_id=requester.id, message=payload.message
     )
@@ -227,6 +236,7 @@ def create_request(
     notification_service.notify(db, user_id=listing.provider_id, type=NotificationType.SERVICE_REQUEST,
                                 title=f"New request for {listing.title}", body=payload.message,
                                 reference_id=listing.id)
+    db.commit()
     return request
 
 
@@ -242,6 +252,8 @@ def decide_request(
     request = db.get(ServiceRequest, request_id)
     if request is None or request.listing_id != listing.id:
         raise NotFound("Service request not found.")
+    if listing.status != ServiceListingStatus.ACTIVE:
+        raise Conflict("This listing is not accepting requests.")
     if request.status != ServiceRequestStatus.PENDING:
         raise Conflict("This request has already been reviewed.")
     request.status = (

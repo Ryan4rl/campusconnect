@@ -12,6 +12,9 @@ from app.models.membership import Membership, MembershipStatus
 from app.models.moderation import (
     AuditLog, ModerationAction, ModerationActionType, Report, ReportStatus, ReportTargetType,
 )
+from app.models.announcement import Announcement
+from app.models.membership import MembershipRole
+from app.models.messaging import Message
 from app.models.resource import Resource
 from app.models.service import ServiceListing, ServiceListingStatus
 from app.models.university import University
@@ -33,13 +36,41 @@ def _audit(db: Session, *, actor: User, university_id, action: str,
                     target_type=target_type, target_id=target_id, detail=detail, occurred_at=utcnow()))
 
 
+def _target_tenant_id(db: Session, target_type: ReportTargetType, target_id: uuid.UUID):
+    """Return the tenant id of a report target, or None when it does not exist."""
+    if target_type == ReportTargetType.MESSAGE:
+        message = db.get(Message, target_id)
+        return message.conversation.university_id if message is not None else None
+    model = _TARGET_MODELS.get(target_type) or {
+        ReportTargetType.ANNOUNCEMENT: Announcement,
+    }.get(target_type)
+    if model is None:
+        return None
+    target = db.get(model, target_id)
+    return target.university_id if target is not None else None
+
+
+def _target_author_id(db: Session, report: Report):
+    if report.target_type == ReportTargetType.RESOURCE:
+        row = db.get(Resource, report.target_id)
+        return row.author_id if row else None
+    if report.target_type == ReportTargetType.LOST_ITEM:
+        row = db.get(LostItem, report.target_id)
+        return row.reporter_id if row else None
+    if report.target_type == ReportTargetType.SERVICE_LISTING:
+        row = db.get(ServiceListing, report.target_id)
+        return row.provider_id if row else None
+    if report.target_type == ReportTargetType.MESSAGE:
+        row = db.get(Message, report.target_id)
+        return row.sender_id if row else None
+    row = db.get(Announcement, report.target_id)
+    return row.author_id if row else None
+
+
 def create_report(db: Session, *, reporter: User, university: University, payload: ReportCreate) -> Report:
     require_active_member(db, reporter, university.id)
-    model = _TARGET_MODELS.get(payload.target_type)
-    if model is not None:
-        target = db.get(model, payload.target_id)
-        if target is None or target.university_id != university.id:
-            raise NotFound("Reported content was not found in this university.")
+    if _target_tenant_id(db, payload.target_type, payload.target_id) != university.id:
+        raise NotFound("Reported content was not found in this university.")
     report = Report(university_id=university.id, reporter_id=reporter.id,
                     target_type=payload.target_type, target_id=payload.target_id, reason=payload.reason)
     db.add(report)
@@ -74,7 +105,11 @@ def resolve_report(db: Session, *, report: Report, moderator: User, payload: Rep
     if payload.action == ModerationActionType.REMOVE_CONTENT:
         _remove_content(db, report)
     if payload.action == ModerationActionType.SUSPEND_USER:
-        raise Conflict("Suspend the content author via the suspend endpoint instead.")
+        author_id = _target_author_id(db, report)
+        if author_id is None:
+            raise NotFound("Reported content was not found.")
+        university = db.get(University, report.university_id)
+        _suspend_membership(db, admin=moderator, university=university, user_id=author_id)
 
     report.status = (ReportStatus.DISMISSED if payload.action == ModerationActionType.DISMISS
                      else ReportStatus.RESOLVED)
@@ -102,18 +137,39 @@ def _remove_content(db: Session, report: Report) -> None:
         listing = db.get(ServiceListing, report.target_id)
         if listing is not None:
             listing.status = ServiceListingStatus.CLOSED
+    elif report.target_type == ReportTargetType.MESSAGE:
+        message = db.get(Message, report.target_id)
+        if message is not None:
+            db.delete(message)
+    elif report.target_type == ReportTargetType.ANNOUNCEMENT:
+        announcement = db.get(Announcement, report.target_id)
+        if announcement is not None:
+            db.delete(announcement)
+
+
+def _suspend_membership(db: Session, *, admin: User, university: University, user_id: uuid.UUID) -> Membership:
+    from app.core.exceptions import Forbidden
+
+    if user_id == admin.id:
+        raise Forbidden("You cannot suspend yourself.")
+    membership = db.scalar(select(Membership).where(
+        Membership.user_id == user_id, Membership.university_id == university.id))
+    if membership is None:
+        raise NotFound("Membership not found.")
+    if membership.role == MembershipRole.UNIVERSITY_ADMIN:
+        raise Forbidden("University admins cannot be suspended this way.")
+    if membership.status == MembershipStatus.SUSPENDED:
+        raise Conflict("This user is already suspended in this university.")
+    membership.status = MembershipStatus.SUSPENDED
+    return membership
 
 
 def suspend_user(db: Session, *, admin: User, university: University, user_id: uuid.UUID,
                  reason: str | None) -> Membership:
     require_university_admin(db, admin, university.id)
-    membership = db.scalar(select(Membership).where(
-        Membership.user_id == user_id, Membership.university_id == university.id))
-    if membership is None:
-        raise NotFound("Membership not found.")
-    if membership.status == MembershipStatus.SUSPENDED:
-        raise Conflict("This user is already suspended in this university.")
-    membership.status = MembershipStatus.SUSPENDED
+    membership = _suspend_membership(db, admin=admin, university=university, user_id=user_id)
+    db.add(ModerationAction(report_id=None, university_id=university.id,
+                            moderator_id=admin.id, action=ModerationActionType.SUSPEND_USER, note=reason))
     _audit(db, actor=admin, university_id=university.id, action="user.suspend",
            target_type="user", target_id=user_id, detail=reason)
     db.commit()

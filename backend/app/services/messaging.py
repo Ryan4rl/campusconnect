@@ -103,7 +103,12 @@ def unread_count(db: Session, conversation: Conversation, user: User) -> int:
     if read is not None and read.last_read_message_id is not None:
         last = db.get(Message, read.last_read_message_id)
         if last is not None:
-            query = query.where(Message.created_at > last.created_at)
+            from sqlalchemy import and_, or_
+
+            query = query.where(or_(
+                Message.created_at > last.created_at,
+                and_(Message.created_at == last.created_at, Message.id > last.id),
+            ))
     return int(db.scalar(query) or 0)
 
 
@@ -111,9 +116,10 @@ def list_messages(
     db: Session, *, conversation: Conversation, user: User, limit: int, offset: int
 ) -> tuple[list[Message], int]:
     _require_participant(db, conversation, user)
+    require_active_member(db, user, conversation.university_id)
     query = select(Message).where(Message.conversation_id == conversation.id)
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
-    items = list(db.scalars(query.order_by(Message.created_at).limit(limit).offset(offset)))
+    items = list(db.scalars(query.order_by(Message.created_at, Message.id).limit(limit).offset(offset)))
     return items, int(total)
 
 
@@ -125,18 +131,20 @@ def send_message(
     message = Message(conversation_id=conversation.id, sender_id=sender.id, body=payload.body)
     db.add(message)
     conversation.last_message_at = utcnow()
-    db.commit()
-    db.refresh(message)
+    db.flush()
     for participant in conversation.participants:
         if participant.user_id != sender.id:
             notification_service.notify(db, user_id=participant.user_id, type=NotificationType.MESSAGE,
                                         title=f"New message from {sender.full_name}", body=payload.body[:200],
                                         reference_id=conversation.id)
+    db.commit()
+    db.refresh(message)
     return message
 
 
 def mark_read(db: Session, *, conversation: Conversation, user: User) -> MessageRead:
     _require_participant(db, conversation, user)
+    require_active_member(db, user, conversation.university_id)
     latest = db.scalar(
         select(Message).where(Message.conversation_id == conversation.id)
         .order_by(Message.created_at.desc())

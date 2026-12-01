@@ -39,6 +39,10 @@ def delete_asset(db: Session, *, asset: MediaAsset, actor: User) -> None:
         allowed = membership is not None and membership.role == MembershipRole.UNIVERSITY_ADMIN
     if not allowed:
         raise Forbidden("Only the owner or a university admin may delete this asset.")
+    from app.services.moderation import _audit
+
+    _audit(db, actor=actor, university_id=asset.university_id,
+           action="media.delete", target_type="media_asset", target_id=asset.id)
     db.delete(asset)
     db.commit()
 
