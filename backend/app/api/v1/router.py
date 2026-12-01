@@ -14,6 +14,7 @@ from app.api.v1 import (
     messaging,
     notifications,
     resources,
+    search,
     services,
     study,
     universities,
@@ -41,4 +42,5 @@ api_router.include_router(notifications.prefs_router)
 api_router.include_router(media.uploads_router)
 api_router.include_router(media.assets_router)
 api_router.include_router(media.mine_router)
+api_router.include_router(search.router)
 api_router.include_router(health.router)

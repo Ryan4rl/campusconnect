@@ -4,9 +4,9 @@ A university student community platform: academic notes and learning resources,
 study partners and study groups, lost-and-found, student services, messaging and
 university announcements — designed to support multiple universities.
 
-> **Status:** development environment + **slices 1–11** (Identity & Auth;
+> **Status:** development environment + **slices 1–12** (Identity & Auth;
 > Universities & Membership; Academic Catalog; Learning Resources; Study Partners
-> & Groups; Lost & Found; Student Services; Messaging; Announcements; Notifications; Media & Files). Domain features from slice 12 onward are not
+> & Groups; Lost & Found; Student Services; Messaging; Announcements; Notifications; Media & Files; Search). Domain features from slice 13 onward are not
 > implemented yet. The delivery plan lives in
 > [`docs/architecture.md`](docs/architecture.md).
 
@@ -51,7 +51,7 @@ campusconnect/
 │   │   ├── app/               # App Router routes, layouts, global styles
 │   │   ├── components/        # Reusable UI components
 │   │   ├── hooks/             # Custom React hooks
-│   │   ├── services/          # Typed clients (auth, university, membership, catalog, resource, study, lostFound, service, messaging, announcement, notification, media)
+│   │   ├── services/          # Typed clients (auth, university, membership, catalog, resource, study, lostFound, service, messaging, announcement, notification, media, search)
 │   │   ├── types/             # Shared TypeScript types (one file per slice)
 │   │   └── lib/               # Framework-agnostic helpers (api.ts)
 │   ├── public/                # Static assets
@@ -64,9 +64,9 @@ campusconnect/
 │   │   │   ├── deps.py        # Shared FastAPI dependencies
 │   │   │   └── v1/            # Versioned routers and endpoints
 │   │   ├── core/              # Settings, database, security, errors
-│   │   ├── models/            # ORM models (auth, tenancy, catalog, resources, study, lost-found, services, messaging, announcements, notifications, media)
+│   │   ├── models/            # ORM models (auth, tenancy, catalog, resources, study, lost-found, services, messaging, announcements, notifications, media, search)
 │   │   ├── schemas/           # Pydantic request/response schemas
-│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study, lost-found, services, messaging, announcements, notifications, media)
+│   │   ├── services/          # Business logic (auth, email, tenancy, catalog, resources, study, lost-found, services, messaging, announcements, notifications, media, search)
 │   │   └── main.py            # Application factory and ASGI entry point
 │   ├── alembic/               # Migration environment and versions
 │   ├── alembic.ini
@@ -223,7 +223,7 @@ the frontend environment.
 
 ## Database and migrations
 
-Eleven revisions are committed, one per delivered slice. The migration environment
+Eleven revisions are committed (slice 12 adds no tables), one per delivered slice. The migration environment
 reads the same settings as the application (`app.core.config.settings`), so
 `alembic.ini` holds no credentials. Use `--sql` to inspect generated PostgreSQL
 DDL without a running database.
@@ -251,7 +251,7 @@ Swagger UI is served at `/docs`, ReDoc at `/redoc`, and the raw schema at
 keep docstrings and `response_model` declarations accurate and the docs stay
 accurate.
 
-Current endpoints (slices 1–11; 71 documented paths):
+Current endpoints (slices 1–12; 72 documented paths):
 
 | Method | Path                              | Description                                   |
 | ------ | --------------------------------- | --------------------------------------------- |
@@ -332,6 +332,7 @@ Current endpoints (slices 1–11; 71 documented paths):
 | `POST` | `/api/v1/uploads`                          | Register an uploaded asset        |
 | `GET|DELETE` | `/api/v1/media/{id}`                 | Read / delete a media asset       |
 | `GET`  | `/api/v1/users/me/media`                   | My media assets                   |
+| `GET`  | `/api/v1/search?university={slug}&q=`      | Search resources/groups/lost/services |
 
 ### Multi-university model
 
@@ -445,6 +446,12 @@ filename, content type (images, video, audio, PDF, text) and optional size —
 no storage provider is chosen yet, so there are no signed URLs. Tenant-tagged
 assets require an active membership; only the owner or a university admin
 may delete.
+
+### Search & discovery
+
+One tenant-scoped `GET /search` over resources, study groups, lost items and
+service listings (optional `type` filter), using ILIKE matching — a full-text
+engine stays deferred. Soft-deleted resources and inactive groups are excluded.
 
 ### Authentication model
 
