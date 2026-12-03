@@ -67,9 +67,11 @@ git -C /home/raleempire/Work/campusconnect push origin main
 
 1. Push (above), then run a live PostgreSQL migration round-trip:
    `cd backend && alembic upgrade head && alembic downgrade base && alembic upgrade head`.
-2. Build the frontend UI pages — today the frontend has typed clients and
-   types per slice (`frontend/src/services/`, `frontend/src/types/`) but no
-   screens yet.
+2. ~~Build the frontend UI pages~~ — done 2026-12-01 (uncommitted): auth shell,
+   home/university search, login/register, university workspace (join,
+   announcements, resources, groups, lost & found, services with create
+   forms), messages and notifications pages. Verified by production build
+   plus a live smoke (backend on SQLite, `next start` on 127.0.0.1).
 3. Deferred platform work from the roadmap: WebSocket messaging, storage
    provider for real uploads/signed URLs, transactional email, full-text
    search engine, rate limiting.

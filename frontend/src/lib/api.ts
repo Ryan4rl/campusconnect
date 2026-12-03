@@ -30,7 +30,9 @@ export async function apiFetch<T>(
   path: string,
   { body, token, headers, ...init }: ApiRequestOptions = {},
 ): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
     ...init,
     cache: "no-store",
     headers: {
@@ -38,8 +40,14 @@ export async function apiFetch<T>(
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch {
+    throw new ApiError(
+      `Cannot reach the API at ${API_URL}. Is the backend running? (cd backend && .venv/bin/uvicorn app.main:app --port 8000)`,
+      0,
+    );
+  }
 
   if (response.status === 204) {
     return undefined as T;
@@ -50,7 +58,11 @@ export async function apiFetch<T>(
   if (!response.ok) {
     const detail = (payload as { detail?: unknown } | null)?.detail;
     throw new ApiError(
-      typeof detail === "string" ? detail : "Request failed.",
+      typeof detail === "string"
+        ? detail
+        : response.status >= 500
+          ? "The API hit a server error. Check the backend terminal (database up?)."
+          : "Request failed.",
       response.status,
       detail,
     );

@@ -29,6 +29,7 @@ htmlcov/
 .coverage
 coverage.xml
 *.sqlite3
+*.db
 
 # ---------------------------------------------------------------------------
 # Node.js / frontend

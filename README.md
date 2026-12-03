@@ -1,6 +1,6 @@
 # CampusConnect
 
-A university student community platform: academic notes and learning resources,
+A university student community platform with a Next.js web UI: academic notes and learning resources,
 study partners and study groups, lost-and-found, student services, messaging and
 university announcements — designed to support multiple universities.
 
